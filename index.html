@@ -786,7 +786,6 @@
         .collection-series-name { flex: 1; font-size: 13px; color: #e2e8f0; }
         .collection-series-episode { font-size: 11px; color: #94a3b8; }
         
-        /* 🔥 Обёртка для сериала + заметок */
         .collection-series-wrapper {
             margin-bottom: 6px;
         }
@@ -1225,46 +1224,234 @@
             setTimeout(() => scrollToToday(), 300);
         }
 
-        // 🔥 Загрузка данных переводчиков
+        // 🔥 Загрузка данных переводчиков из CSV
         function loadTranslatorsData() {
-            if (typeof google === 'undefined' || !google.script || !google.script.run) {
-                console.log('🔍 google.script.run недоступен — локальный режим');
-                TRANSLATORS = {
-                    sabina: { name: 'Сабина', channel: 'https://t.me/turkdizionline', channelName: 'Канал Сабины в телеграм', series: [] },
-                    getDizi: { name: 'GET DIZI', group: 'https://vk.com/turkiee', groupName: 'Группа GET DIZI в ВК', translators: [
+            if (allEvents.length === 0) {
+                console.log('⏳ CSV ещё не загружен, ждём...');
+                setTimeout(loadTranslatorsData, 500);
+                return;
+            }
+            
+            console.log('🔍 Строим коллекцию из', allEvents.length, 'событий CSV');
+            TRANSLATORS = buildTranslatorsFromCSV();
+            renderCollection();
+        }
+
+        // 🔥 Основная логика сборки коллекции из CSV
+        function buildTranslatorsFromCSV() {
+            const seriesData = {};
+            const allTranslators = new Set();
+            
+            allEvents.forEach(event => {
+                const series = String(event[CONFIG.colSeries] || '').trim();
+                const translator = String(event[CONFIG.colTranslator] || '').trim();
+                
+                if (!series) return;
+                
+                const cleanTranslator = translator
+                    .replace(/[\u00A0\u2000-\u200F\u2028-\u202F\u205F-\u206F\uFEFF]/g, '')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+                
+                if (cleanTranslator) allTranslators.add(cleanTranslator);
+                
+                if (!seriesData[series]) seriesData[series] = [];
+                seriesData[series].push({
+                    date: event[CONFIG.colDate] ? String(event[CONFIG.colDate]).trim() : '',
+                    dateObj: event._parsedDate,
+                    season: event[CONFIG.colSeason] ? String(event[CONFIG.colSeason]).trim() : '',
+                    episode: event[CONFIG.colEpisode] ? String(event[CONFIG.colEpisode]).trim() : '',
+                    status: String(event[CONFIG.colStatus] || '').trim().toLowerCase(),
+                    translator: cleanTranslator
+                });
+            });
+            
+            console.log('Уникальные переводчики в CSV:', Array.from(allTranslators));
+            
+            for (const series in seriesData) {
+                seriesData[series].sort((a, b) => {
+                    if (!a.dateObj || !b.dateObj) return 0;
+                    return a.dateObj - b.dateObj;
+                });
+            }
+            
+            function getTranslatorGroup(name) {
+                const lower = name.toLowerCase().trim();
+                if (lower === 'сабина' || lower === 'sabina') return 'sabina';
+                if (lower === 'улькер' || lower === 'ulker' || lower === 'ülker') return 'ulker';
+                if (lower === 'пакиза' || lower === 'pakiza') return 'getDizi:Пакиза';
+                if (lower === 'сюзанна' || lower === 'syuzanna' || lower === 'suzanna') return 'getDizi:Сюзанна';
+                if (lower === 'сама' || lower === 'sama') return 'getDizi:Сама';
+                if (lower === 'фидан' || lower === 'fidan') return 'getDizi:Фидан';
+                return null;
+            }
+            
+            const translators = {
+                sabina: { 
+                    name: 'Сабина', 
+                    channel: 'https://t.me/turkdizionline', 
+                    channelName: 'Канал Сабины в телеграм', 
+                    series: [] 
+                },
+                getDizi: { 
+                    name: 'GET DIZI', 
+                    group: 'https://vk.com/turkiee', 
+                    groupName: 'Группа GET DIZI в ВК',
+                    translators: [
                         { name: 'Пакиза', series: [] },
                         { name: 'Сюзанна', series: [] },
                         { name: 'Сама', series: [] },
                         { name: 'Фидан', series: [] }
-                    ]},
-                    ulker: { name: 'Улькер', channel: 'https://t.me/ulkeriye', channelName: 'Канал Улькер в телеграм', series: [] }
-                };
-                renderCollection();
-                return;
+                    ]
+                },
+                ulker: { 
+                    name: 'Улькер', 
+                    channel: 'https://t.me/ulkeriye', 
+                    channelName: 'Канал Улькер в телеграм', 
+                    series: [] 
+                }
+            };
+            
+            for (const seriesName in seriesData) {
+                const episodes = seriesData[seriesName];
+                const lastEpisode = episodes[episodes.length - 1];
+                
+                let status = 'airing';
+                if (lastEpisode.status.includes('финал сериала')) {
+                    status = 'ended';
+                } else if (lastEpisode.status.includes('финал сезона')) {
+                    status = 'new-season';
+                }
+                
+                const translatorEpisodes = {};
+                for (const ep of episodes) {
+                    if (!ep.translator) continue;
+                    if (!translatorEpisodes[ep.translator]) {
+                        translatorEpisodes[ep.translator] = [];
+                    }
+                    translatorEpisodes[ep.translator].push(ep);
+                }
+                
+                for (const translatorName in translatorEpisodes) {
+                    const groupResult = getTranslatorGroup(translatorName);
+                    if (!groupResult) {
+                        console.log('⚠️ Нераспознанный переводчик:', translatorName, 'в сериале:', seriesName);
+                        continue;
+                    }
+                    
+                    const eps = translatorEpisodes[translatorName];
+                    const lastEp = eps[eps.length - 1];
+                    
+                    const seriesInfo = {
+                        name: seriesName,
+                        status: status,
+                        lastEpisode: {
+                            season: lastEp.season,
+                            episode: lastEp.episode,
+                            date: lastEp.date
+                        },
+                        notes: findTranslatorChangesClient(episodes, translatorName)
+                    };
+                    
+                    if (groupResult === 'sabina') {
+                        translators.sabina.series.push(seriesInfo);
+                    } else if (groupResult === 'ulker') {
+                        translators.ulker.series.push(seriesInfo);
+                    } else if (groupResult.startsWith('getDizi:')) {
+                        const translatorDisplayName = groupResult.split(':')[1];
+                        const getDiziTranslator = translators.getDizi.translators.find(t => t.name === translatorDisplayName);
+                        if (getDiziTranslator) {
+                            getDiziTranslator.series.push(seriesInfo);
+                        }
+                    }
+                }
             }
             
-            console.log('🔍 Запрос данных переводчиков через google.script.run...');
+            console.log('Итог коллекции:', {
+                sabina: translators.sabina.series.map(s => s.name),
+                getDizi_Пакиза: translators.getDizi.translators[0].series.map(s => s.name),
+                getDizi_Сюзанна: translators.getDizi.translators[1].series.map(s => s.name),
+                getDizi_Сама: translators.getDizi.translators[2].series.map(s => s.name),
+                getDizi_Фидан: translators.getDizi.translators[3].series.map(s => s.name),
+                ulker: translators.ulker.series.map(s => s.name)
+            });
             
-            google.script.run
-                .withSuccessHandler(function(data) {
-                    console.log('🔍 Ответ от getTranslatorsData:', data);
-                    if (!data) {
-                        collectionContent.innerHTML = '<div class="updates-dropdown-empty">Сервер вернул пустой ответ</div>';
-                        return;
+            return translators;
+        }
+
+        // 🔥 Клиентская версия определения замен переводчиков
+        function findTranslatorChangesClient(episodes, currentTranslator) {
+            const notes = [];
+            const sortedEps = [...episodes].sort((a, b) => {
+                if (!a.dateObj || !b.dateObj) return 0;
+                return a.dateObj - b.dateObj;
+            });
+            
+            if (sortedEps.length === 0) return notes;
+            
+            const blocks = [];
+            let currentBlock = null;
+            
+            for (let i = 0; i < sortedEps.length; i++) {
+                const ep = sortedEps[i];
+                if (ep.translator.toLowerCase() === currentTranslator.toLowerCase()) {
+                    if (!currentBlock) {
+                        currentBlock = { start: ep, end: ep, startIdx: i, endIdx: i };
+                    } else {
+                        currentBlock.end = ep;
+                        currentBlock.endIdx = i;
                     }
-                    if (data.error) {
-                        console.error('Ошибка загрузки:', data.error);
-                        collectionContent.innerHTML = '<div class="updates-dropdown-empty">Ошибка: ' + escapeHtml(data.error) + '</div>';
-                        return;
+                } else {
+                    if (currentBlock) {
+                        blocks.push(currentBlock);
+                        currentBlock = null;
                     }
-                    TRANSLATORS = data;
-                    renderCollection();
-                })
-                .withFailureHandler(function(error) {
-                    console.error('❌ Ошибка вызова getTranslatorsData:', error);
-                    collectionContent.innerHTML = '<div class="updates-dropdown-empty">Не удалось загрузить коллекцию: ' + escapeHtml(String(error)) + '</div>';
-                })
-                .getTranslatorsData();
+                }
+            }
+            if (currentBlock) {
+                blocks.push(currentBlock);
+            }
+            
+            if (blocks.length === 0) return notes;
+            
+            const totalEps = sortedEps.length;
+            
+            for (const block of blocks) {
+                const isAtStart = block.startIdx === 0;
+                const isAtEnd = block.endIdx === totalEps - 1;
+                const isSingle = block.startIdx === block.endIdx;
+                
+                if (isAtStart && isAtEnd) {
+                    continue;
+                }
+                
+                if (isAtStart && !isAtEnd) {
+                    notes.push({
+                        type: 'end',
+                        text: 'Слышим до Сезон ' + block.end.season + ' Серия ' + block.end.episode
+                    });
+                } else if (!isAtStart && isAtEnd) {
+                    notes.push({
+                        type: 'start',
+                        text: 'Слышим с Сезон ' + block.start.season + ' Серия ' + block.start.episode
+                    });
+                } else {
+                    if (isSingle) {
+                        notes.push({
+                            type: 'temporary',
+                            text: 'Могли услышать Сезон ' + block.start.season + ' Серия ' + block.start.episode
+                        });
+                    } else {
+                        notes.push({
+                            type: 'temporary',
+                            text: 'Могли услышать с Сезон ' + block.start.season + ' Серия ' + block.start.episode + 
+                                  ' по Сезон ' + block.end.season + ' Серия ' + block.end.episode
+                        });
+                    }
+                }
+            }
+            
+            return notes;
         }
 
         function showLoadError(err) {
@@ -2291,14 +2478,13 @@
             });
         }
 
-        // 🔥 Рендер Турецкой коллекции с проверкой данных
+        // 🔥 Рендер Турецкой коллекции из данных CSV
         function renderCollection() {
             if (!TRANSLATORS) {
                 collectionContent.innerHTML = '<div class="updates-dropdown-empty">Загрузка коллекции...</div>';
                 return;
             }
             
-            // Проверка: есть ли хоть какие-то данные
             const hasAnyData = 
                 (TRANSLATORS.sabina && TRANSLATORS.sabina.series && TRANSLATORS.sabina.series.length > 0) ||
                 (TRANSLATORS.getDizi && TRANSLATORS.getDizi.translators && TRANSLATORS.getDizi.translators.some(t => t.series && t.series.length > 0)) ||
@@ -2386,7 +2572,6 @@
             });
         }
 
-        // 🔥 Рендер элемента сериала с заметками о заменах
         function renderCollectionSeriesItem(s) {
             const statusClass = s.status === 'airing' ? 'airing' : s.status === 'new-season' ? 'new-season' : 'ended';
             const lastEp = s.lastEpisode ? `С${s.lastEpisode.season} С${s.lastEpisode.episode}` : '';
