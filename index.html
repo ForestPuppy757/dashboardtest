@@ -755,9 +755,28 @@
             transition: max-height 0.3s ease;
         }
         .collection-translator.expanded .collection-series-list {
-            max-height: 2000px;
+            max-height: 5000px;
             margin-top: 8px;
         }
+        
+        /* 🔥 Заголовки групп статусов */
+        .collection-status-group {
+            margin-bottom: 12px;
+        }
+        .collection-status-group:last-child {
+            margin-bottom: 0;
+        }
+        .collection-status-title {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 6px;
+            padding-left: 4px;
+        }
+        .collection-status-title.airing { color: #6ee7b7; }
+        .collection-status-title.new-season { color: #93c5fd; }
+        .collection-status-title.ended { color: #d8b4fe; }
         
         .collection-series-item {
             display: flex;
@@ -769,6 +788,7 @@
             border-radius: 6px;
             cursor: pointer;
             transition: all 0.2s;
+            margin-bottom: 4px;
         }
         .collection-series-item:hover {
             background: rgba(15, 23, 42, 0.8);
@@ -783,24 +803,39 @@
         .collection-series-status.airing { background: #10b981; box-shadow: 0 0 8px #10b981; }
         .collection-series-status.new-season { background: #3b82f6; box-shadow: 0 0 8px #3b82f6; }
         .collection-series-status.ended { background: #a855f7; box-shadow: 0 0 8px #a855f7; }
-        .collection-series-name { flex: 1; font-size: 13px; color: #e2e8f0; }
-        .collection-series-episode { font-size: 11px; color: #94a3b8; }
+        .collection-series-name { 
+            flex: 1; 
+            font-size: 13px; 
+            color: #e2e8f0;
+            font-weight: 500;
+        }
         
-        .collection-series-wrapper {
-            margin-bottom: 6px;
-        }
-        .collection-series-wrapper .collection-series-item {
-            margin-bottom: 0;
-        }
-        .collection-series-note {
+        /* 🔥 Заметки о заменах */
+        .collection-replacement-note {
             font-size: 11px;
             color: #fdba74;
             font-style: italic;
-            margin-top: 4px;
-            padding: 4px 12px 4px 28px;
-            background: rgba(249, 115, 22, 0.08);
-            border-left: 2px solid rgba(249, 115, 22, 0.3);
-            border-radius: 0 6px 6px 0;
+            padding: 3px 12px 3px 28px;
+            margin-bottom: 2px;
+            cursor: pointer;
+            transition: background 0.15s;
+            border-radius: 4px;
+        }
+        .collection-replacement-note:hover {
+            background: rgba(249, 115, 22, 0.1);
+        }
+        .collection-replacement-note .replacement-translator {
+            color: #fdba74;
+            font-weight: 600;
+            font-style: normal;
+            text-decoration: underline;
+            text-decoration-color: rgba(253, 186, 116, 0.4);
+            text-underline-offset: 2px;
+            cursor: pointer;
+        }
+        .collection-replacement-note .replacement-translator:hover {
+            text-decoration-color: rgba(253, 186, 116, 0.8);
+            color: #fed7aa;
         }
     </style>
 </head>
@@ -1314,43 +1349,197 @@
             
             for (const seriesName in seriesData) {
                 const episodes = seriesData[seriesName];
-                const lastEpisode = episodes[episodes.length - 1];
+                
+                // Определяем статус сериала на текущую дату (по последней серии до сегодня)
+                const episodesBeforeToday = episodes.filter(ep => ep.dateObj && ep.dateObj < today);
+                const lastEpisodeBeforeToday = episodesBeforeToday.length > 0 ? episodesBeforeToday[episodesBeforeToday.length - 1] : null;
                 
                 let status = 'airing';
-                if (lastEpisode.status.includes('финал сериала')) {
-                    status = 'ended';
-                } else if (lastEpisode.status.includes('финал сезона')) {
-                    status = 'new-season';
-                }
-                
-                const translatorEpisodes = {};
-                for (const ep of episodes) {
-                    if (!ep.translator) continue;
-                    if (!translatorEpisodes[ep.translator]) {
-                        translatorEpisodes[ep.translator] = [];
+                if (lastEpisodeBeforeToday) {
+                    if (lastEpisodeBeforeToday.status.includes('финал сериала')) {
+                        status = 'ended';
+                    } else if (lastEpisodeBeforeToday.status.includes('финал сезона')) {
+                        status = 'new-season';
                     }
-                    translatorEpisodes[ep.translator].push(ep);
+                } else if (episodes.length > 0) {
+                    const lastEp = episodes[episodes.length - 1];
+                    if (lastEp.status.includes('финал сериала')) {
+                        status = 'ended';
+                    } else if (lastEp.status.includes('финал сезона')) {
+                        status = 'new-season';
+                    }
                 }
                 
-                for (const translatorName in translatorEpisodes) {
+                // Находим последнюю серию до сегодня для клика
+                const lastEpisodeBeforeTodayForClick = lastEpisodeBeforeToday || (episodes.length > 0 ? episodes[0] : null);
+                
+                // Группируем эпизоды по переводчикам и находим блоки
+                const translatorBlocks = {};
+                let currentBlock = null;
+                let prevTranslator = null;
+                
+                for (let i = 0; i < episodes.length; i++) {
+                    const ep = episodes[i];
+                    if (!ep.translator) {
+                        if (currentBlock) {
+                            if (!translatorBlocks[prevTranslator]) translatorBlocks[prevTranslator] = [];
+                            translatorBlocks[prevTranslator].push(currentBlock);
+                            currentBlock = null;
+                        }
+                        prevTranslator = null;
+                        continue;
+                    }
+                    
+                    if (ep.translator !== prevTranslator) {
+                        if (currentBlock) {
+                            if (!translatorBlocks[prevTranslator]) translatorBlocks[prevTranslator] = [];
+                            translatorBlocks[prevTranslator].push(currentBlock);
+                        }
+                        currentBlock = { start: ep, end: ep, startIdx: i, endIdx: i };
+                        prevTranslator = ep.translator;
+                    } else {
+                        currentBlock.end = ep;
+                        currentBlock.endIdx = i;
+                    }
+                }
+                if (currentBlock && prevTranslator) {
+                    if (!translatorBlocks[prevTranslator]) translatorBlocks[prevTranslator] = [];
+                    translatorBlocks[prevTranslator].push(currentBlock);
+                }
+                
+                const totalEps = episodes.length;
+                const blockKeys = Object.keys(translatorBlocks);
+                
+                for (const translatorName of blockKeys) {
                     const groupResult = getTranslatorGroup(translatorName);
                     if (!groupResult) {
                         console.log('⚠️ Нераспознанный переводчик:', translatorName, 'в сериале:', seriesName);
                         continue;
                     }
                     
-                    const eps = translatorEpisodes[translatorName];
-                    const lastEp = eps[eps.length - 1];
+                    const blocks = translatorBlocks[translatorName];
+                    const replacements = [];
+                    let showFromDate = null;
+                    
+                    for (const block of blocks) {
+                        const isAtStart = block.startIdx === 0;
+                        const isAtEnd = block.endIdx === totalEps - 1;
+                        const isSingle = block.startIdx === block.endIdx;
+                        
+                        // Определяем showFromDate для этого блока
+                        const blockFirstDate = block.start.dateObj;
+                        const blockLastDate = block.end.dateObj;
+                        
+                        if (isAtStart && isAtEnd) {
+                            // Озвучивает весь сериал
+                            if (!showFromDate || blockFirstDate < new Date(showFromDate)) {
+                                showFromDate = new Date(blockFirstDate);
+                                showFromDate.setDate(showFromDate.getDate() - 1);
+                            }
+                        } else if (isAtStart && !isAtEnd) {
+                            // Начинает сериал, но заканчивает раньше конца (его заменили)
+                            // Показываем с даты следующей серии (когда замена произошла)
+                            const nextEp = episodes[block.endIdx + 1];
+                            if (nextEp && nextEp.dateObj) {
+                                if (!showFromDate || nextEp.dateObj < new Date(showFromDate)) {
+                                    showFromDate = new Date(nextEp.dateObj);
+                                }
+                            }
+                            // Добавляем замену типа 'end'
+                            const nextTranslator = nextEp ? nextEp.translator : null;
+                            if (nextTranslator) {
+                                replacements.push({
+                                    type: 'end',
+                                    text: `Слышим до ${block.end.episode} серии ${block.end.season} сезона`,
+                                    otherTranslator: nextTranslator,
+                                    otherGroup: getTranslatorGroup(nextTranslator),
+                                    activateDate: nextEp.dateObj,
+                                    episode: { season: block.end.season, episode: block.end.episode, date: block.end.date }
+                                });
+                            }
+                        } else if (!isAtStart && isAtEnd) {
+                            // Начинает не с начала, но заканчивает в конце (заменил кого-то)
+                            // Показываем за день до первой серии этого блока
+                            const oneDayBefore = new Date(blockFirstDate);
+                            oneDayBefore.setDate(oneDayBefore.getDate() - 1);
+                            if (!showFromDate || oneDayBefore < new Date(showFromDate)) {
+                                showFromDate = oneDayBefore;
+                            }
+                            // Добавляем замену типа 'start'
+                            const prevEp = episodes[block.startIdx - 1];
+                            const prevTranslator = prevEp ? prevEp.translator : null;
+                            replacements.push({
+                                type: 'start',
+                                text: `Слышим с ${block.start.episode} серии ${block.start.season} сезона`,
+                                otherTranslator: prevTranslator,
+                                otherGroup: prevTranslator ? getTranslatorGroup(prevTranslator) : null,
+                                episode: { season: block.start.season, episode: block.start.episode, date: block.start.date }
+                            });
+                        } else {
+                            // Блок в середине (разовая или временная замена)
+                            const oneDayBefore = new Date(blockFirstDate);
+                            oneDayBefore.setDate(oneDayBefore.getDate() - 1);
+                            if (!showFromDate || oneDayBefore < new Date(showFromDate)) {
+                                showFromDate = oneDayBefore;
+                            }
+                            
+                            if (isSingle) {
+                                // Разовая замена
+                                const prevEp = episodes[block.startIdx - 1];
+                                const nextEp = episodes[block.startIdx + 1];
+                                const prevTranslator = prevEp ? prevEp.translator : null;
+                                const nextTranslator = nextEp ? nextEp.translator : null;
+                                
+                                let actionText = '';
+                                if (prevTranslator && prevTranslator !== translatorName) {
+                                    actionText = `заменила ${prevTranslator}`;
+                                } else if (nextTranslator && nextTranslator !== translatorName) {
+                                    actionText = `на ${nextTranslator}`;
+                                }
+                                
+                                replacements.push({
+                                    type: 'single',
+                                    text: `Была замена в ${block.start.episode} серии ${block.start.season} сезона ${actionText}`.trim(),
+                                    otherTranslator: prevTranslator !== translatorName ? prevTranslator : nextTranslator,
+                                    otherGroup: getTranslatorGroup(prevTranslator !== translatorName ? prevTranslator : nextTranslator),
+                                    episode: { season: block.start.season, episode: block.start.episode, date: block.start.date }
+                                });
+                            } else {
+                                // Временная замена на период
+                                const prevEp = episodes[block.startIdx - 1];
+                                const nextEp = episodes[block.endIdx + 1];
+                                const prevTranslator = prevEp ? prevEp.translator : null;
+                                const nextTranslator = nextEp ? nextEp.translator : null;
+                                
+                                let actionText = '';
+                                if (prevTranslator && prevTranslator !== translatorName) {
+                                    actionText = `заменила ${prevTranslator}`;
+                                } else if (nextTranslator && nextTranslator !== translatorName) {
+                                    actionText = `на ${nextTranslator}`;
+                                }
+                                
+                                replacements.push({
+                                    type: 'period',
+                                    text: `Могли услышать с ${block.start.episode} серии ${block.start.season} сезона по ${block.end.episode} серии ${block.end.season} сезона ${actionText}`.trim(),
+                                    otherTranslator: prevTranslator !== translatorName ? prevTranslator : nextTranslator,
+                                    otherGroup: getTranslatorGroup(prevTranslator !== translatorName ? prevTranslator : nextTranslator),
+                                    startEpisode: { season: block.start.season, episode: block.start.episode, date: block.start.date },
+                                    endEpisode: { season: block.end.season, episode: block.end.episode, date: block.end.date }
+                                });
+                            }
+                        }
+                    }
                     
                     const seriesInfo = {
                         name: seriesName,
                         status: status,
-                        lastEpisode: {
-                            season: lastEp.season,
-                            episode: lastEp.episode,
-                            date: lastEp.date
-                        },
-                        notes: findTranslatorChangesClient(episodes, translatorName)
+                        lastEpisodeBeforeToday: lastEpisodeBeforeTodayForClick ? {
+                            season: lastEpisodeBeforeTodayForClick.season,
+                            episode: lastEpisodeBeforeTodayForClick.episode,
+                            date: lastEpisodeBeforeTodayForClick.date
+                        } : null,
+                        showFromDate: showFromDate ? formatDateDMY(showFromDate) : null,
+                        replacements: replacements
                     };
                     
                     if (groupResult === 'sabina') {
@@ -1377,81 +1566,6 @@
             });
             
             return translators;
-        }
-
-        // 🔥 Клиентская версия определения замен переводчиков
-        function findTranslatorChangesClient(episodes, currentTranslator) {
-            const notes = [];
-            const sortedEps = [...episodes].sort((a, b) => {
-                if (!a.dateObj || !b.dateObj) return 0;
-                return a.dateObj - b.dateObj;
-            });
-            
-            if (sortedEps.length === 0) return notes;
-            
-            const blocks = [];
-            let currentBlock = null;
-            
-            for (let i = 0; i < sortedEps.length; i++) {
-                const ep = sortedEps[i];
-                if (ep.translator.toLowerCase() === currentTranslator.toLowerCase()) {
-                    if (!currentBlock) {
-                        currentBlock = { start: ep, end: ep, startIdx: i, endIdx: i };
-                    } else {
-                        currentBlock.end = ep;
-                        currentBlock.endIdx = i;
-                    }
-                } else {
-                    if (currentBlock) {
-                        blocks.push(currentBlock);
-                        currentBlock = null;
-                    }
-                }
-            }
-            if (currentBlock) {
-                blocks.push(currentBlock);
-            }
-            
-            if (blocks.length === 0) return notes;
-            
-            const totalEps = sortedEps.length;
-            
-            for (const block of blocks) {
-                const isAtStart = block.startIdx === 0;
-                const isAtEnd = block.endIdx === totalEps - 1;
-                const isSingle = block.startIdx === block.endIdx;
-                
-                if (isAtStart && isAtEnd) {
-                    continue;
-                }
-                
-                if (isAtStart && !isAtEnd) {
-                    notes.push({
-                        type: 'end',
-                        text: 'Слышим до Сезон ' + block.end.season + ' Серия ' + block.end.episode
-                    });
-                } else if (!isAtStart && isAtEnd) {
-                    notes.push({
-                        type: 'start',
-                        text: 'Слышим с Сезон ' + block.start.season + ' Серия ' + block.start.episode
-                    });
-                } else {
-                    if (isSingle) {
-                        notes.push({
-                            type: 'temporary',
-                            text: 'Могли услышать Сезон ' + block.start.season + ' Серия ' + block.start.episode
-                        });
-                    } else {
-                        notes.push({
-                            type: 'temporary',
-                            text: 'Могли услышать с Сезон ' + block.start.season + ' Серия ' + block.start.episode + 
-                                  ' по Сезон ' + block.end.season + ' Серия ' + block.end.episode
-                        });
-                    }
-                }
-            }
-            
-            return notes;
         }
 
         function showLoadError(err) {
@@ -2478,7 +2592,7 @@
             });
         }
 
-        // 🔥 Рендер Турецкой коллекции из данных CSV
+        // 🔥 Рендер Турецкой коллекции с новой логикой
         function renderCollection() {
             if (!TRANSLATORS) {
                 collectionContent.innerHTML = '<div class="updates-dropdown-empty">Загрузка коллекции...</div>';
@@ -2497,6 +2611,7 @@
             
             let html = '';
             
+            // Сабина
             if (TRANSLATORS.sabina && TRANSLATORS.sabina.series.length > 0) {
                 html += `<div class="collection-section">`;
                 html += `<a href="${TRANSLATORS.sabina.channel}" target="_blank" class="collection-link">
@@ -2507,12 +2622,11 @@
                 html += `<div class="collection-translator" data-translator="sabina">
                     <div class="collection-translator-name">${TRANSLATORS.sabina.name}</div>
                     <div class="collection-series-list">`;
-                TRANSLATORS.sabina.series.forEach(s => {
-                    html += renderCollectionSeriesItem(s);
-                });
+                html += renderTranslatorSeries(TRANSLATORS.sabina.series);
                 html += `</div></div></div>`;
             }
             
+            // GET DIZI
             if (TRANSLATORS.getDizi && TRANSLATORS.getDizi.translators.some(t => t.series.length > 0)) {
                 html += `<div class="collection-section">`;
                 html += `<a href="${TRANSLATORS.getDizi.group}" target="_blank" class="collection-link">
@@ -2525,15 +2639,14 @@
                         html += `<div class="collection-translator" data-translator="getdizi-${t.name}">
                             <div class="collection-translator-name">${t.name}</div>
                             <div class="collection-series-list">`;
-                        t.series.forEach(s => {
-                            html += renderCollectionSeriesItem(s);
-                        });
+                        html += renderTranslatorSeries(t.series);
                         html += `</div></div>`;
                     }
                 });
                 html += `</div>`;
             }
             
+            // Улькер
             if (TRANSLATORS.ulker && TRANSLATORS.ulker.series.length > 0) {
                 html += `<div class="collection-section">`;
                 html += `<a href="${TRANSLATORS.ulker.channel}" target="_blank" class="collection-link">
@@ -2544,14 +2657,13 @@
                 html += `<div class="collection-translator" data-translator="ulker">
                     <div class="collection-translator-name">${TRANSLATORS.ulker.name}</div>
                     <div class="collection-series-list">`;
-                TRANSLATORS.ulker.series.forEach(s => {
-                    html += renderCollectionSeriesItem(s);
-                });
+                html += renderTranslatorSeries(TRANSLATORS.ulker.series);
                 html += `</div></div></div>`;
             }
             
             collectionContent.innerHTML = html;
             
+            // Обработчики accordion
             collectionContent.querySelectorAll('.collection-translator').forEach(translator => {
                 translator.addEventListener('click', (e) => {
                     e.stopPropagation();
@@ -2559,6 +2671,7 @@
                 });
             });
             
+            // Обработчики клика на сериал
             collectionContent.querySelectorAll('.collection-series-item').forEach(item => {
                 item.addEventListener('click', (e) => {
                     e.stopPropagation();
@@ -2570,28 +2683,123 @@
                     }
                 });
             });
+            
+            // Обработчики клика на имя переводчика в замене
+            collectionContent.querySelectorAll('.replacement-translator').forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const translatorName = link.dataset.translator;
+                    const group = link.dataset.group;
+                    scrollToTranslator(translatorName, group);
+                });
+            });
         }
 
-        function renderCollectionSeriesItem(s) {
-            const statusClass = s.status === 'airing' ? 'airing' : s.status === 'new-season' ? 'new-season' : 'ended';
-            const lastEp = s.lastEpisode ? `С${s.lastEpisode.season} С${s.lastEpisode.episode}` : '';
-            const dateStr = s.lastEpisode?.date || '';
+        // 🔥 Рендер сериалов переводчика с группировкой по статусам
+        function renderTranslatorSeries(seriesList) {
+            // Фильтруем сериалы по showFromDate
+            const filteredSeries = seriesList.filter(s => {
+                if (!s.showFromDate) return true;
+                const showDate = parseDate(s.showFromDate);
+                return showDate && showDate <= today;
+            });
             
-            let notesHtml = '';
-            if (s.notes && s.notes.length > 0) {
-                notesHtml = s.notes.map(n => 
-                    `<div class="collection-series-note">${escapeHtml(n.text)}</div>`
-                ).join('');
+            if (filteredSeries.length === 0) return '';
+            
+            // Группируем по статусам
+            const airingSeries = filteredSeries.filter(s => s.status === 'airing');
+            const newSeasonSeries = filteredSeries.filter(s => s.status === 'new-season');
+            const endedSeries = filteredSeries.filter(s => s.status === 'ended');
+            
+            let html = '';
+            
+            const statusGroups = [
+                { key: 'airing', label: 'В эфире', series: airingSeries },
+                { key: 'new-season', label: 'Ждём новый сезон', series: newSeasonSeries },
+                { key: 'ended', label: 'Сериал завершён', series: endedSeries }
+            ];
+            
+            for (const group of statusGroups) {
+                if (group.series.length === 0) continue;
+                
+                html += `<div class="collection-status-group">`;
+                html += `<div class="collection-status-title ${group.key}">${group.label}</div>`;
+                
+                for (const s of group.series) {
+                    html += renderCollectionSeriesItem(s);
+                }
+                
+                html += `</div>`;
+            }
+            
+            return html;
+        }
+
+        // 🔥 Рендер элемента сериала
+        function renderCollectionSeriesItem(s) {
+            const dateStr = s.lastEpisodeBeforeToday?.date || '';
+            
+            let replacementsHtml = '';
+            if (s.replacements && s.replacements.length > 0) {
+                // Фильтруем замены по дате активации
+                const visibleReplacements = s.replacements.filter(r => {
+                    if (r.type === 'end') {
+                        // Показываем только если дата активации <= сегодня
+                        return r.activateDate && r.activateDate <= today;
+                    }
+                    return true; // 'start', 'single', 'period' показываем всегда
+                });
+                
+                if (visibleReplacements.length > 0) {
+                    replacementsHtml = visibleReplacements.map(r => {
+                        let text = r.text;
+                        if (r.otherTranslator && r.otherGroup) {
+                            text += ` <span class="replacement-translator" data-translator="${escapeHtml(r.otherTranslator)}" data-group="${escapeHtml(r.otherGroup)}">(${escapeHtml(r.otherTranslator)})</span>`;
+                        }
+                        const clickDate = r.episode ? r.episode.date : (r.startEpisode ? r.startEpisode.date : '');
+                        return `<div class="collection-replacement-note" data-series="${escapeHtml(s.name)}" data-date="${clickDate}">${text}</div>`;
+                    }).join('');
+                }
             }
             
             return `<div class="collection-series-wrapper">
                 <div class="collection-series-item" data-series="${escapeHtml(s.name)}" data-date="${dateStr}">
-                    <div class="collection-series-status ${statusClass}"></div>
+                    <div class="collection-series-status ${s.status}"></div>
                     <div class="collection-series-name">${escapeHtml(s.name)}</div>
-                    ${lastEp ? `<div class="collection-series-episode">${lastEp}</div>` : ''}
                 </div>
-                ${notesHtml}
+                ${replacementsHtml}
             </div>`;
+        }
+
+        // 🔥 Переход к переводчику в коллекции
+        function scrollToTranslator(translatorName, group) {
+            // Открываем dropdown коллекции
+            if (!collectionDropdown.classList.contains('open')) {
+                collectionBtn.click();
+            }
+            
+            // Находим accordion переводчика
+            let selector = '';
+            if (group === 'sabina') {
+                selector = '[data-translator="sabina"]';
+            } else if (group === 'ulker') {
+                selector = '[data-translator="ulker"]';
+            } else if (group && group.startsWith('getDizi:')) {
+                const displayName = group.split(':')[1];
+                selector = `[data-translator="getdizi-${displayName}"]`;
+            }
+            
+            if (selector) {
+                setTimeout(() => {
+                    const translatorEl = collectionContent.querySelector(selector);
+                    if (translatorEl) {
+                        if (!translatorEl.classList.contains('expanded')) {
+                            translatorEl.classList.add('expanded');
+                        }
+                        translatorEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                }, 300);
+            }
         }
 
         function parseFilterValue(value) {
