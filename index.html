@@ -186,6 +186,8 @@ min-width: 18px; text-align: center;
 box-shadow: 0 2px 8px rgba(239, 68, 68, 0.4);
 }
 .updates-dropdown-wrapper { position: relative; }
+/* 🔥 Панель Обновлений позиционируется от ряда кнопок (как Коллекция),
+   чтобы на мобильных совпадать по выравниванию с другими блоками */
 .updates-dropdown {
 position: absolute;
 top: calc(100% + 8px);
@@ -207,7 +209,6 @@ overflow-y: auto;
 .updates-dropdown::-webkit-scrollbar-track { background: transparent; }
 .updates-dropdown::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.3); border-radius: 3px; }
 .updates-dropdown::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.5); }
-/* 🔥 На мобильных панель Обновлений остаётся привязанной к кнопке (как на десктопе) */
 @media (max-width: 768px) {
 .updates-dropdown {
 position: absolute;
@@ -215,7 +216,7 @@ top: calc(100% + 8px);
 left: auto;
 right: 0;
 bottom: auto;
-width: min(380px, calc(100vw - 32px));
+width: min(420px, calc(100vw - 32px));
 max-width: none;
 max-height: calc(100vh - 140px);
 }
@@ -678,10 +679,11 @@ min-height: 0;
 }
 .collection-top-group.expanded .collection-top-content { grid-template-rows: 1fr; }
 .collection-top-inner .collection-section { border-bottom: none; padding: 4px 12px 12px; }
-/* 🔥 Блоки каналов Иви: кнопки в стиле бейджей переводчиков, кликабельна только кнопка */
+/* 🔥 Блоки каналов: кликабельны только сами кнопки Telegram/ВК */
 .collection-link-block { margin-bottom: 8px; }
 .collection-link-block .collection-link-row { margin-bottom: 0; }
 .ivi-row { flex-wrap: wrap; }
+.link-icon { font-size: 16px; flex: none; }
 .ivi-name {
 flex: 1 1 140px;
 min-width: 0;
@@ -766,8 +768,7 @@ color: #e2e8f0;
 color: #10b981;
 border-color: rgba(16, 185, 129, 0.4);
 }
-/* 🔥 Сообщение для копирования раскрывается ВНУТРИ блока и растягивает его,
-   чтобы весь текст был виден (без наложения на соседние строки) */
+/* 🔥 Сообщение для копирования раскрывается ВНУТРИ блока и растягивает его */
 .copy-tooltip {
 display: grid;
 grid-template-rows: 0fr;
@@ -998,15 +999,15 @@ color: #fed7aa;
 <div class="custom-select-dropdown" id="month-dropdown"></div>
 <input type="hidden" id="month-filter" value="all">
 </div>
-<div class="updates-dropdown-wrapper" style="position: relative;">
+<div class="updates-dropdown-wrapper">
 <button class="updates-btn" id="updates-btn" title="Обновления сегодня">
 ⚡
 <span class="updates-badge" id="updates-badge" style="display: none;">0</span>
 </button>
+</div>
 <div class="updates-dropdown" id="updates-dropdown">
 <div class="updates-dropdown-header">🫖 Стамбульский вестник</div>
 <div id="updates-list"></div>
-</div>
 </div>
 </div>
 </div>
@@ -1810,7 +1811,7 @@ switchMonthTo(currentValue);
 renderView();
 }
 }
-// 🔥 На мобильных панель Обновлений открывается привязанной к кнопке (как на десктопе)
+// 🔥 На мобильных панель Обновлений открывается привязанной к ряду кнопок (как Коллекция)
 updatesBtn.addEventListener('click', (e) => {
 e.stopPropagation();
 const isOpen = updatesDropdown.classList.contains('open');
@@ -2264,7 +2265,7 @@ return `<div class="filter-list-item border-voice ${isSelected}" data-date="${fo
 </div>`;
 }).join('')}</div>`;
 } else {
-html += `<div class="filter-subblock-empty">Все озвучки вышли! 🎉</div>`;
+html += `<div class="filter-subblock-empty">Пока можешь выбрать, какой сериал пересмотреть</div>`;
 }
 html += `</div>`;
 html += `<div class="filter-subblock"><div class="filter-subblock-title voice">✨ Озвучки этой недели</div>`;
@@ -2279,7 +2280,7 @@ return `<div class="filter-list-item border-voice ${isSelected}" data-date="${fo
 </div>`;
 }).join('')}</div>`;
 } else {
-html += `<div class="filter-subblock-empty">На этой неделе озвучек не выходило</div>`;
+html += `<div class="filter-subblock-empty">Новые серии ещё не вышли</div>`;
 }
 html += `</div>`;
 if (selectedVoiceKey) {
@@ -2593,7 +2594,7 @@ return `<div class="collection-section">
 </div>
 </div>`;
 }
-// 🔥 Рендер Турецкой коллекции: сверху «🇹🇷 Иви о Турции» (открыт), ниже «Переводчики» (скрыт)
+// 🔥 Рендер Турецкой коллекции: сверху «🧳 Иви о Турции» (открыт), ниже «Переводчики» (скрыт)
 function renderCollection() {
 const hasReplacements = (t) => t && t.replacementsDone && t.replacementsDone.length > 0;
 const hasAnyData = TRANSLATORS && (
@@ -2644,7 +2645,7 @@ translatorsHtml += `</div></div></div></div>`;
 }
 let html = '';
 html += `<div class="collection-top-group expanded" id="collection-ivi-group">
-<div class="collection-top-header"><div class="collection-top-title">🇹🇷 Иви о Турции</div><span class="collection-status-arrow">▼</span></div>
+<div class="collection-top-header"><div class="collection-top-title">🧳 Иви о Турции</div><span class="collection-status-arrow">▼</span></div>
 <div class="collection-top-content"><div class="collection-top-inner">`;
 html += renderIviChannels();
 html += `</div></div></div>`;
@@ -2770,18 +2771,15 @@ document.body.removeChild(textarea);
 });
 });
 }
-// 🔥 Рендер строки со ссылкой и кнопкой копирования (сообщение внутри блока)
+// 🔥 Рендер строки канала переводчика: кликабельна только кнопка Telegram/ВК
 function renderCollectionLinkRow(name, url, platform) {
-// Для Telegram используем tg:// для открытия приложения
 const appUrl = platform === 'Telegram' ? `tg://resolve?domain=${url.split('/').pop()}` : url;
 const copyText = `Здравствуйте! Вот ссылка на группу переводчика ${url}`;
 return `<div class="collection-link-block">
-<div class="collection-link-row">
-<a href="${appUrl}" target="_blank" class="collection-link" onclick="event.stopPropagation();">
+<div class="collection-link-row ivi-row">
 <span class="link-icon">✈️</span>
-<span class="link-text">${name}</span>
-<span class="link-platform">${platform}</span>
-</a>
+<span class="ivi-name">${escapeHtml(name)}</span>
+<a class="ivi-platform-btn" href="${appUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation();">${platform}</a>
 <button class="copy-link-btn" title="Скопировать ссылку" onclick="event.stopPropagation();">💬</button>
 </div>
 <div class="copy-tooltip"><div class="copy-tooltip-inner"><div class="copy-tooltip-text" data-copy-text="${escapeHtml(copyText)}">${escapeHtml(copyText)}</div></div></div>
@@ -3116,10 +3114,13 @@ const visibleCells = allCells.filter(cell => cell.row >= minRow).map(cell => ({ 
 const currentWeek = getWeekRange(0);
 const lastWeek = getWeekRange(-1);
 let rangeStart = null;
+let rangeEnd = null;
 if (calendarViewFilter === 'week') {
 rangeStart = currentWeek.weekStart;
+rangeEnd = currentWeek.weekEnd;
 } else if (calendarViewFilter === 'last-week') {
 rangeStart = lastWeek.weekStart;
+rangeEnd = lastWeek.weekEnd;
 }
 const filteredCells = visibleCells.filter(cell => {
 if (!rangeStart) return true;
@@ -3132,11 +3133,14 @@ displayCol: (index % 7) + 1
 }));
 finalCells.forEach(cell => {
 const { type, day, dayIndex, dateObj, dayEvents, col, displayRow, isPastDay, isToday, displayCol } = cell;
-// 🔥 В недельных режимах (Неделя / Прошлая неделя) дни ТЕКУЩЕГО реального месяца,
-// попавшие в сетку как соседний месяц, не затемняем — показываем как обычные дни
+// 🔥 В недельных режимах дни соседнего месяца, входящие в отображаемую неделю,
+// не затемняем — показываем как обычные дни (в т.ч. прошлая неделя целиком в прошлом месяце)
 const isRealCurrent = dateObj.getMonth() === today.getMonth() && dateObj.getFullYear() === today.getFullYear();
-const treatAsCurrent = (type !== 'current-month') && isRealCurrent &&
-(activeFilters.airing || activeFilters.voice || activeFilters.dub) && calendarViewFilter !== 'month';
+const inActiveWeek = !!(rangeStart && rangeEnd && dateObj >= rangeStart && dateObj <= rangeEnd);
+const treatAsCurrent = (type !== 'current-month') && (
+inActiveWeek ||
+(isRealCurrent && (activeFilters.airing || activeFilters.voice || activeFilters.dub) && calendarViewFilter !== 'month')
+);
 const cellIsToday = dateObj.getTime() === today.getTime();
 let cellEl;
 if (isMobileView && (type === 'prev-month' || type === 'next-month') && !treatAsCurrent) return;
