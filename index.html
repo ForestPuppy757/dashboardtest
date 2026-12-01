@@ -186,8 +186,6 @@ min-width: 18px; text-align: center;
 box-shadow: 0 2px 8px rgba(239, 68, 68, 0.4);
 }
 .updates-dropdown-wrapper { position: relative; }
-/* 🔥 Панель Обновлений позиционируется от ряда кнопок (как Коллекция),
-   чтобы на мобильных совпадать по выравниванию с другими блоками */
 .updates-dropdown {
 position: absolute;
 top: calc(100% + 8px);
@@ -275,7 +273,6 @@ white-space: nowrap;
 font-size: 1.5rem; font-weight: 700; color: #e2e8f0;
 margin-bottom: 1rem; padding-left: 0.5rem; border-left: 4px solid #667eea;
 }
-/* 🔥 Стрелки переключения месяца — над названием, в общем стиле */
 .month-nav {
 display: flex;
 align-items: center;
@@ -621,8 +618,6 @@ flex-shrink: 0;
 .collection-btn:hover { background: rgba(30, 41, 59, 0.9); border-color: rgba(239, 68, 68, 0.5); }
 .collection-btn.active { border-color: rgba(239, 68, 68, 0.6); box-shadow: 0 0 15px rgba(239, 68, 68, 0.3); }
 .collection-dropdown-wrapper { position: relative; }
-/* 🔥 Границы блока — по красным линиям: правый край панели совпадает с правым краем
-   ряда кнопок (⚡), ширина 420px сохранена. Высота адаптируется под контент в пределах экрана. */
 .collection-dropdown {
 position: absolute;
 top: calc(100% + 8px);
@@ -645,7 +640,6 @@ overflow-y: auto;
 .collection-dropdown::-webkit-scrollbar-track { background: transparent; }
 .collection-dropdown::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.3); border-radius: 3px; }
 .collection-dropdown::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.5); }
-/* 🔥 На мобильных панель Коллекции остаётся привязанной к кнопке (как на десктопе) */
 @media (max-width: 768px) {
 .collection-dropdown {
 position: absolute;
@@ -669,20 +663,7 @@ top: 0;
 background: rgba(15, 23, 42, 0.98);
 backdrop-filter: blur(16px);
 z-index: 10;
-display: flex;
-align-items: center;
-justify-content: space-between;
-gap: 10px;
 }
-/* 🔥 Живая синхронизация с таблицей — только индикатор, без кнопок */
-.collection-header-meta { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
-.collection-live {
-width: 6px; height: 6px; border-radius: 50%;
-background: #10b981; box-shadow: 0 0 8px #10b981;
-animation: pulse 2s infinite; flex: none;
-}
-.collection-updated { font-size: 10px; font-weight: 600; color: #64748b; white-space: nowrap; }
-/* 🔥 Верхние списки Коллекции: «Иви о Турции» и «Переводчики» (взаимно сворачиваются) */
 .collection-top-group {
 margin: 12px 16px;
 border: 1px solid rgba(148, 163, 184, 0.12);
@@ -720,7 +701,6 @@ min-height: 0;
 }
 .collection-top-group.expanded .collection-top-content { grid-template-rows: 1fr; }
 .collection-top-inner .collection-section { border-bottom: none; padding: 4px 12px 12px; }
-/* 🔥 Блоки каналов: кликабельны только сами кнопки Telegram/ВК */
 .collection-link-block { margin-bottom: 8px; }
 .collection-link-block .collection-link-row { margin-bottom: 0; }
 .ivi-row { flex-wrap: wrap; }
@@ -784,7 +764,6 @@ padding: 2px 8px;
 background: rgba(102, 126, 234, 0.15);
 border-radius: 4px;
 }
-/* 🔥 Кнопка копирования */
 .copy-link-btn {
 display: flex;
 align-items: center;
@@ -809,7 +788,6 @@ color: #e2e8f0;
 color: #10b981;
 border-color: rgba(16, 185, 129, 0.4);
 }
-/* 🔥 Сообщение для копирования раскрывается ВНУТРИ блока и растягивает его */
 .copy-tooltip {
 display: grid;
 grid-template-rows: 0fr;
@@ -875,7 +853,6 @@ transition: transform 0.3s;
 .collection-translator.expanded .collection-translator-name::after {
 transform: rotate(180deg);
 }
-/* 🔥 Плавное раскрытие списков (grid-rows, без скачков max-height) */
 .collection-series-list {
 display: grid;
 grid-template-rows: 0fr;
@@ -889,7 +866,6 @@ padding-top: 8px;
 .collection-translator.expanded .collection-series-list {
 grid-template-rows: 1fr;
 }
-/* 🔥 Группы статусов с accordion */
 .collection-status-group {
 margin-bottom: 8px;
 border: 1px solid rgba(148, 163, 184, 0.1);
@@ -924,7 +900,6 @@ gap: 8px;
 .collection-status-title.airing { color: #6ee7b7; }
 .collection-status-title.new-season { color: #93c5fd; }
 .collection-status-title.ended { color: #d8b4fe; }
-/* 🔥 Раздел разовых замен — оранжевый */
 .collection-status-title.replacements { color: #fdba74; }
 .collection-status-arrow {
 font-size: 10px;
@@ -984,7 +959,6 @@ margin-bottom: 6px;
 .collection-series-wrapper .collection-series-item {
 margin-bottom: 0;
 }
-/* 🔥 Заметки о заменах — без дублирования имени */
 .collection-replacement-note {
 font-size: 11px;
 color: #fdba74;
@@ -1027,13 +1001,7 @@ color: #fed7aa;
 <button class="collection-btn" id="collection-btn" title="Турецкая коллекция">🌩️</button>
 </div>
 <div class="collection-dropdown" id="collection-dropdown">
-<div class="collection-header">
-<span>💎 Турецкая коллекция</span>
-<span class="collection-header-meta">
-<span class="collection-live" aria-hidden="true"></span>
-<span class="collection-updated" id="collection-updated"></span>
-</span>
-</div>
+<div class="collection-header">💎 Турецкая коллекция</div>
 <div id="collection-content"></div>
 </div>
 <div class="custom-select-wrapper">
@@ -1135,24 +1103,13 @@ colUpdated: 'Обновлено',
 colChangeType: 'Тип изменения'
 };
 const DUB_SERIES = ['Далёкий город', 'Розы и грехи', 'Клюквенный щербет'];
-// 🔥 Живая синхронизация с таблицей: каждый запрос идёт с обходом кэша,
-// чтобы правки в Google Sheets подхватывались сразу, без действий пользователя
-function buildSources() {
-const target = CONFIG.csvUrl + (CONFIG.csvUrl.includes('?') ? '&' : '?') + '_=' + Date.now();
-return [
-target,
-'https://corsproxy.io/?url=' + encodeURIComponent(target),
-'https://api.allorigins.win/raw?url=' + encodeURIComponent(target),
-'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(target),
-'https://thingproxy.freeboard.io/fetch/' + target
-];
-}
-const LIVE_POLL_MS = 30000;
+// 🔥 Автообновление: данные подтягиваются сами при изменении таблицы.
+const AUTO_REFRESH_MS = 60 * 1000;
+const REFRESH_ON_FOCUS_MIN_MS = 20 * 1000;
 let isInitialLoad = true;
 let isFetching = false;
 let lastFetchAt = 0;
-let lastSignature = null;
-let liveTimer = null;
+let lastDataSignature = null;
 let TRANSLATORS = null;
 let allEvents = [];
 let uniqueSeries = [];
@@ -1176,8 +1133,6 @@ let selectedDubKey = null;
 let currentRenderContext = { mode: 'month', year: null, month: null };
 let savedMonthFilter = null;
 let calendarViewFilter = 'month';
-// 🔥 Если календарь ушёл в другой период из-за кликов внутри Коллекции —
-// при сворачивании Коллекции возвращаем актуальный на сегодня месяц
 let collectionNavPending = false;
 const seriesSearch = document.getElementById('series-search');
 const searchClear = document.getElementById('search-clear');
@@ -1197,7 +1152,6 @@ const updatesList = document.getElementById('updates-list');
 const collectionBtn = document.getElementById('collection-btn');
 const collectionDropdown = document.getElementById('collection-dropdown');
 const collectionContent = document.getElementById('collection-content');
-const collectionUpdated = document.getElementById('collection-updated');
 const layoutMap = {
 'q': 'й', 'w': 'ц', 'e': 'у', 'r': 'к', 't': 'е', 'y': 'н', 'u': 'г', 'i': 'ш', 'o': 'щ', 'p': 'з', '[': 'х', ']': 'ъ',
 'a': 'ф', 's': 'ы', 'd': 'в', 'f': 'а', 'g': 'п', 'h': 'р', 'j': 'о', 'k': 'л', 'l': 'д', ';': 'ж', "'": 'э',
@@ -1288,23 +1242,6 @@ weekEnd.setDate(weekStart.getDate() + 6);
 weekEnd.setHours(23, 59, 59, 999);
 return { weekStart, weekEnd };
 }
-// 🔥 Месяц, в котором находится большая часть недели — чтобы «Прошлая неделя»
-// раскрывалась даже целиком в прошлом месяце
-function getWeekAnchorMonth(week) {
-const counts = {};
-for (let i = 0; i < 7; i++) {
-const d = new Date(week.weekStart);
-d.setDate(week.weekStart.getDate() + i);
-const key = `${d.getFullYear()}-${d.getMonth()}`;
-counts[key] = (counts[key] || 0) + 1;
-}
-let bestKey = null, bestCount = -1;
-Object.keys(counts).forEach(key => {
-if (counts[key] > bestCount) { bestCount = counts[key]; bestKey = key; }
-});
-const [y, m] = bestKey.split('-').map(Number);
-return { year: y, month: m };
-}
 function getVoiceWaitingList() {
 const result = [];
 allEvents.forEach(e => {
@@ -1382,24 +1319,29 @@ reject(err);
 });
 });
 }
-// 🔥 Отпечаток содержимого таблицы: перерисовываем дашборд только при реальных правках
+function buildCsvSources() {
+const cb = Date.now();
+const base = CONFIG.csvUrl + '&cb=' + cb;
+return [
+base,
+'https://corsproxy.io/?url=' + encodeURIComponent(base),
+'https://api.allorigins.win/raw?url=' + encodeURIComponent(base),
+'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(base),
+'https://thingproxy.freeboard.io/fetch/' + base
+];
+}
 function signatureOf(text) {
-let h = 0;
+let h = 5381;
 for (let i = 0; i < text.length; i++) {
-h = ((h << 5) - h + text.charCodeAt(i)) | 0;
+h = ((h << 5) + h + text.charCodeAt(i)) | 0;
 }
-return text.length + ':' + h;
-}
-function markSynced() {
-if (!collectionUpdated) return;
-const now = new Date();
-collectionUpdated.textContent = `обновлено ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+return text.length + ':' + (h >>> 0).toString(36);
 }
 async function loadCSV(silent = false) {
 if (isFetching) return;
 isFetching = true;
 try {
-const sources = buildSources();
+const sources = buildCsvSources();
 for (let i = 0; i < sources.length; i++) {
 const src = sources[i];
 const timeout = i === 0 ? 6000 : 15000;
@@ -1409,21 +1351,20 @@ const text = await fetchWithTimeout(src, timeout);
 console.log(`✅ Канал #${i + 1} вернул ${text.length} байт`);
 lastFetchAt = Date.now();
 const sig = signatureOf(text);
-if (sig === lastSignature) {
-markSynced();
+if (!isInitialLoad && sig === lastDataSignature) {
+console.log('ℹ️ Таблица без изменений — данные актуальны');
 return;
 }
-lastSignature = sig;
 const results = Papa.parse(text, { header: true, skipEmptyLines: true, dynamicTyping: false });
+lastDataSignature = sig;
 handleData(results);
-markSynced();
 return;
 } catch (e) {
 console.warn(`❌ Канал #${i + 1} не сработал: ${e.message}`);
 }
 }
 if (silent) {
-console.warn('⚠️ Таблица временно недоступна — оставляем прежние данные');
+console.warn('⚠️ Автообновление недоступно — оставляем прежние данные');
 return;
 }
 throw new Error('Все каналы недоступны');
@@ -1460,7 +1401,6 @@ uniqueSeries = Array.from(seriesSet).sort();
 availableYears = Array.from(yearsSet).sort();
 console.log('Сериалы:', uniqueSeries, 'Годы:', availableYears);
 populateMonthFilter();
-// 🔥 При живом обновлении сохраняем выбранный период и режим просмотра
 if (!isInitialLoad) {
 monthFilterInput.value = keepMonth;
 monthDropdown.querySelectorAll('.custom-select-option').forEach(o => o.classList.remove('selected'));
@@ -1494,7 +1434,6 @@ console.log('🔍 Строим коллекцию из', allEvents.length, 'со
 TRANSLATORS = buildTranslatorsFromCSV();
 renderCollection();
 }
-// 🔥 Винительный падеж для пояснений «(заменяла …)»
 function accusativeName(name) {
 const map = { 'Сабина': 'Сабину', 'Пакиза': 'Пакизу', 'Сюзанна': 'Сюзанну', 'Сама': 'Саму', 'Фидан': 'Фидан', 'Улькер': 'Улькер' };
 return map[name] || name;
@@ -1594,7 +1533,6 @@ status = 'new-season';
 }
 }
 const lastEpisodeForClick = lastEpisodeBeforeToday || (episodes.length > 0 ? episodes[0] : null);
-// 🔥 Блоки переводчиков без ложных замен: пустая ячейка наследует переводчика
 const totalEps = episodes.length;
 const translatorIdentity = (name) => getTranslatorGroup(name) || String(name).toLowerCase();
 const firstKnownEp = episodes.find(ep => ep.translator);
@@ -1629,9 +1567,6 @@ currentBlock.endIdx = i;
 }
 }
 if (currentBlock) pushBlock(currentBlock);
-// 🔥 Владелец сериала — переводчик с наибольшим числом серий.
-// Только «гость» (внутренний блок другого переводчика) попадает в «Замены»;
-// того, кого заменяли, в его «Заменах» не показываем — только в «В эфире».
 const episodeCountBy = {};
 allBlocks.forEach(b => { episodeCountBy[b.name] = (episodeCountBy[b.name] || 0) + (b.endIdx - b.startIdx + 1); });
 let ownerName = null, ownerCount = -1;
@@ -1658,11 +1593,9 @@ const isSingle = b.startIdx === b.endIdx;
 const prevBlock = bi > 0 ? allBlocks[bi - 1] : null;
 const nextBlock = bi < allBlocks.length - 1 ? allBlocks[bi + 1] : null;
 if (isAtStart && isAtEnd) {
-// Озвучивает весь сериал — без замен
 const d = new Date(b.start.dateObj); d.setDate(d.getDate() - 1);
 markListing(b.name, d);
 } else if (isGuestBlock(b)) {
-// Разовая/временная замена: пояснение основному переводчику и запись в «Замены» гостя
 const host = prevBlock ? prevBlock.name : (nextBlock ? nextBlock.name : null);
 if (host) {
 addNote(host, isSingle ? {
@@ -1695,7 +1628,6 @@ replacedName: replacedName,
 replacedGroup: replacedName ? getTranslatorGroup(replacedName) : null
 });
 } else if (isAtStart && !isAtEnd) {
-// Начинает сериал, но больше его не ведёт
 const d = new Date(b.start.dateObj); d.setDate(d.getDate() - 1);
 markListing(b.name, d);
 if (nextBlock && nextBlock.startIdx !== 0 && nextBlock.endIdx === totalEps - 1) {
@@ -1710,7 +1642,6 @@ episode: { season: b.end.season, episode: b.end.episode, date: b.end.date }
 });
 }
 } else if (!isAtStart && isAtEnd) {
-// Блок до конца: полная передача или возврат после разовой замены
 const prevPrevBlock = bi > 1 ? allBlocks[bi - 2] : null;
 const isReturn = prevBlock && isGuestBlock(prevBlock) && prevPrevBlock && prevPrevBlock.name === b.name;
 const d = new Date(b.start.dateObj); d.setDate(d.getDate() - 1);
@@ -1726,7 +1657,6 @@ episode: { season: b.start.season, episode: b.start.episode, date: b.start.date 
 });
 }
 } else {
-// Возврат владельца сериала после разовой замены — только список, без «Замен»
 const d = new Date(b.start.dateObj); d.setDate(d.getDate() - 1);
 markListing(b.name, d);
 }
@@ -1743,7 +1673,6 @@ if (!target) continue;
 if (doneByTranslator[translatorName]) {
 target.replacementsDone = target.replacementsDone.concat(doneByTranslator[translatorName]);
 }
-// Разовые заменщики не попадают в списки статусов («В эфире» и т.д.)
 if (!listingByTranslator[translatorName]) continue;
 const seriesInfo = {
 name: seriesName,
@@ -1782,26 +1711,25 @@ document.getElementById('calendar-wrapper').innerHTML = `
 <div class="text-3xl mb-3">📡</div>
 <div class="font-bold text-lg mb-2">Не удалось загрузить расписание</div>
 <div class="text-sm text-red-200/70 mb-4">Домен Google Sheets недоступен с вашего устройства, и все резервные каналы (прокси) тоже не ответили.</div>
-<div class="text-sm text-red-200/60">Дашборд продолжит попытки подключения автоматически.</div>
+<button id="retry-load" class="bg-red-500/20 hover:bg-red-500/30 border border-red-500/40 text-red-100 px-4 py-2 rounded-lg font-semibold transition-all">🔄 Повторить загрузку</button>
 </div>`;
+const btn = document.getElementById('retry-load');
+if (btn) btn.addEventListener('click', () => {
+document.getElementById('calendar-wrapper').innerHTML = '<div class="loading-banner"><span class="spinner"></span>Повторная загрузка...</div>';
+loadCSV().catch(showLoadError);
+});
 }
 loadCSV().catch(showLoadError);
-// 🔥 Никаких кнопок: таблица опрашивается сама каждые 30 секунд,
-// плюс мгновенная проверка при возврате на вкладку и фокусе окна.
-// Перерисовка происходит только если содержимое таблицы изменилось.
-function startLiveSync() {
-if (liveTimer) clearInterval(liveTimer);
-liveTimer = setInterval(() => {
-if (document.visibilityState === 'visible') loadCSV(true);
-}, LIVE_POLL_MS);
+setInterval(() => { loadCSV(true); }, AUTO_REFRESH_MS);
+function refreshIfStale() {
+if (!isInitialLoad && Date.now() - lastFetchAt > REFRESH_ON_FOCUS_MIN_MS) {
+loadCSV(true);
 }
-startLiveSync();
+}
 document.addEventListener('visibilitychange', () => {
-if (document.visibilityState === 'visible' && Date.now() - lastFetchAt > 3000) loadCSV(true);
+if (document.visibilityState === 'visible') refreshIfStale();
 });
-window.addEventListener('focus', () => {
-if (Date.now() - lastFetchAt > 3000) loadCSV(true);
-});
+window.addEventListener('focus', refreshIfStale);
 function switchMonthTo(value) {
 if (value === monthFilterInput.value) return;
 monthFilterInput.value = value;
@@ -1812,7 +1740,6 @@ monthDropdown.querySelectorAll('.custom-select-option').forEach(o => o.classList
 option.classList.add('selected');
 }
 }
-// 🔥 Переключение месяца стрелками в календаре
 function shiftMonthFrom(year, monthIndex, delta) {
 const d = new Date(year, monthIndex + delta, 1);
 const value = `${d.getFullYear()}-${d.getMonth()}`;
@@ -1940,21 +1867,16 @@ updatesBtn.classList.remove('active');
 function closeCollectionDropdown() {
 collectionDropdown.classList.remove('open');
 collectionBtn.classList.remove('active');
-// 🔥 Сворачиваем все раскрытые группы при закрытии
 collectionContent.querySelectorAll('.collection-translator.expanded, .collection-status-group.expanded').forEach(el => {
 el.classList.remove('expanded');
 });
-// Закрываем все сообщения для копирования
 collectionContent.querySelectorAll('.copy-tooltip.visible').forEach(el => {
 el.classList.remove('visible');
 });
-// 🔥 Возврат к виду по умолчанию: каналы Иви открыты, переводчики скрыты
 const iviGroup = collectionContent.querySelector('#collection-ivi-group');
 const trGroup = collectionContent.querySelector('#collection-translators-group');
 if (iviGroup) iviGroup.classList.add('expanded');
 if (trGroup) trGroup.classList.remove('expanded');
-// 🔥 Возврат календаря к актуальному на сегодня периоду,
-// если он был изменён кликами внутри Коллекции
 if (collectionNavPending) {
 collectionNavPending = false;
 const currentValue = `${currentYear}-${currentMonthIndex}`;
@@ -1967,7 +1889,6 @@ switchMonthTo(currentValue);
 renderView();
 }
 }
-// 🔥 На мобильных панель Обновлений открывается привязанной к ряду кнопок (как Коллекция)
 updatesBtn.addEventListener('click', (e) => {
 e.stopPropagation();
 const isOpen = updatesDropdown.classList.contains('open');
@@ -2714,7 +2635,6 @@ scrollToCell(dateStr, series);
 });
 });
 }
-// 🔥 Подводим раскрытый блок в видимую зону панели (после плавного раскрытия)
 function revealCollectionBlock(el) {
 if (!el) return;
 setTimeout(() => {
@@ -2726,8 +2646,6 @@ collectionDropdown.scrollBy({ top: elRect.bottom - dropRect.bottom + 16, behavio
 }
 }, 480);
 }
-// 🔥 Блоки каналов Иви (видны по умолчанию при открытии Коллекции).
-// Кликабельны только сами кнопки Telegram/ВК, сообщение раскрывается внутри блока.
 function renderIviChannels() {
 const copyA = 'Здравствуйте! Задать вопросы переводчику можно в нашем канале https://t.me/ivi_turk под постом о трансляции интересующего сериала.';
 const copyB = 'Здравствуйте! Наш канал в Макс можно найти по нику @ivi_turk или названию Иви | Турецкие сериалы';
@@ -2750,8 +2668,6 @@ return `<div class="collection-section">
 </div>
 </div>`;
 }
-// 🔥 Рендер Турецкой коллекции: сверху «🧳 Иви о Турции» (открыт), ниже «Переводчики» (скрыт).
-// При живом обновлении сохраняем раскрытые списки и позицию прокрутки.
 function renderCollection() {
 const hadContent = collectionContent.children.length > 0;
 const keepState = {
@@ -2771,7 +2687,6 @@ translatorsHtml = '<div class="updates-dropdown-empty">Загрузка колл
 } else if (!hasAnyData) {
 translatorsHtml = '<div class="updates-dropdown-empty">Коллекция пуста. Проверьте, что в столбце H таблицы указаны имена: Сабина, Улькер, Пакиза, Сюзанна, Сама, Фидан.</div>';
 } else {
-// Сабина
 if (TRANSLATORS.sabina && (TRANSLATORS.sabina.series.length > 0 || hasReplacements(TRANSLATORS.sabina))) {
 translatorsHtml += `<div class="collection-section">`;
 translatorsHtml += renderCollectionLinkRow(TRANSLATORS.sabina.channelName, TRANSLATORS.sabina.channel, 'Telegram');
@@ -2781,7 +2696,6 @@ translatorsHtml += `<div class="collection-translator" data-translator="sabina">
 translatorsHtml += renderTranslatorSeries(TRANSLATORS.sabina.series, TRANSLATORS.sabina.replacementsDone);
 translatorsHtml += `</div></div></div></div>`;
 }
-// GET DIZI
 if (TRANSLATORS.getDizi && TRANSLATORS.getDizi.translators.some(t => t.series.length > 0 || hasReplacements(t))) {
 translatorsHtml += `<div class="collection-section">`;
 translatorsHtml += renderCollectionLinkRow(TRANSLATORS.getDizi.groupName, TRANSLATORS.getDizi.group, 'ВК');
@@ -2796,7 +2710,6 @@ translatorsHtml += `</div></div></div>`;
 });
 translatorsHtml += `</div>`;
 }
-// Улькер
 if (TRANSLATORS.ulker && (TRANSLATORS.ulker.series.length > 0 || hasReplacements(TRANSLATORS.ulker))) {
 translatorsHtml += `<div class="collection-section">`;
 translatorsHtml += renderCollectionLinkRow(TRANSLATORS.ulker.channelName, TRANSLATORS.ulker.channel, 'Telegram');
@@ -2819,7 +2732,6 @@ html += `<div class="collection-top-group" id="collection-translators-group">
 html += translatorsHtml;
 html += `</div></div></div>`;
 collectionContent.innerHTML = html;
-// 🔥 Восстанавливаем раскрытое состояние после живого обновления
 if (hadContent) {
 const iviG = collectionContent.querySelector('#collection-ivi-group');
 const trG = collectionContent.querySelector('#collection-translators-group');
@@ -2833,7 +2745,6 @@ if (el) el.classList.add('expanded');
 });
 collectionDropdown.scrollTop = keepState.scrollTop;
 }
-// 🔥 Верхние списки: раскрытие одного сворачивает другой
 collectionContent.querySelectorAll('.collection-top-header').forEach(header => {
 header.addEventListener('click', (e) => {
 e.stopPropagation();
@@ -2851,7 +2762,6 @@ if (other) other.classList.add('expanded');
 revealCollectionBlock(willExpand ? group : other);
 });
 });
-// Обработчики accordion переводчиков
 collectionContent.querySelectorAll('.collection-translator').forEach(translator => {
 translator.addEventListener('click', (e) => {
 e.stopPropagation();
@@ -2860,7 +2770,6 @@ translator.classList.toggle('expanded');
 if (willExpand) revealCollectionBlock(translator);
 });
 });
-// Обработчики accordion групп статусов
 collectionContent.querySelectorAll('.collection-status-header').forEach(header => {
 header.addEventListener('click', (e) => {
 e.stopPropagation();
@@ -2872,7 +2781,6 @@ if (willExpand) revealCollectionBlock(group);
 }
 });
 });
-// Обработчики клика на сериал / запись «Замены» — переход на календарь серии
 collectionContent.querySelectorAll('.collection-series-item').forEach(item => {
 item.addEventListener('click', (e) => {
 e.stopPropagation();
@@ -2885,7 +2793,6 @@ collectionNavPending = true;
 }
 });
 });
-// Обработчики клика на имя переводчика в замене — раскрываем его список
 collectionContent.querySelectorAll('.replacement-translator').forEach(link => {
 link.addEventListener('click', (e) => {
 e.stopPropagation();
@@ -2894,7 +2801,6 @@ const group = link.dataset.group;
 scrollToTranslator(translatorName, group);
 });
 });
-// 🔥 Обработчики кнопки копирования: сообщение раскрывается внутри блока и растягивает его
 collectionContent.querySelectorAll('.copy-link-btn').forEach(btn => {
 btn.addEventListener('click', (e) => {
 e.stopPropagation();
@@ -2911,7 +2817,6 @@ if (willShow) revealCollectionBlock(block);
 }
 });
 });
-// Обработчики клика на текст для копирования
 collectionContent.querySelectorAll('.copy-tooltip-text').forEach(textEl => {
 textEl.addEventListener('click', async (e) => {
 e.stopPropagation();
@@ -2949,7 +2854,6 @@ document.body.removeChild(textarea);
 });
 });
 }
-// 🔥 Рендер строки канала переводчика: кликабельна только кнопка Telegram/ВК
 function renderCollectionLinkRow(name, url, platform) {
 const appUrl = platform === 'Telegram' ? `tg://resolve?domain=${url.split('/').pop()}` : url;
 const copyText = `Здравствуйте! Вот ссылка на группу переводчика ${url}`;
@@ -2963,7 +2867,6 @@ return `<div class="collection-link-block">
 <div class="copy-tooltip"><div class="copy-tooltip-inner"><div class="copy-tooltip-text" data-copy-text="${escapeHtml(copyText)}">${escapeHtml(copyText)}</div></div></div>
 </div>`;
 }
-// 🔥 Рендер сериалов переводчика: «Замены» сверху, затем статусы. Плавное раскрытие.
 function renderTranslatorSeries(seriesList, replacementsDone) {
 const filteredSeries = seriesList.filter(s => {
 if (!s.showFromDate) return true;
@@ -2979,7 +2882,6 @@ const airingSeries = filteredSeries.filter(s => s.status === 'airing');
 const newSeasonSeries = filteredSeries.filter(s => s.status === 'new-season');
 const endedSeries = filteredSeries.filter(s => s.status === 'ended');
 let html = '';
-// 🔥 Раздел «Замены» — только сериалы, где этот переводчик кого-то разово заменил
 if (visibleReplacements.length > 0) {
 html += `<div class="collection-status-group expanded">`;
 html += `<div class="collection-status-header">
@@ -3012,8 +2914,6 @@ html += `</div></div></div>`;
 }
 return html;
 }
-// 🔥 Элемент «Замены»: сериал + сезон/серия + кликабельное «(заменяла …)»,
-// кружок статуса = статус сериала на сегодня, клик по строке → календарь серии
 function renderReplacementEntry(r) {
 let epLabel;
 if (r.single) {
@@ -3038,7 +2938,6 @@ return `<div class="collection-series-wrapper">
 </div>
 </div>`;
 }
-// 🔥 Рендер элемента сериала (пояснения о заменах — имя кликабельно внутри скобок)
 function renderCollectionSeriesItem(s) {
 const dateStr = s.lastEpisodeBeforeToday?.date || '';
 let replacementsHtml = '';
@@ -3073,7 +2972,6 @@ return `<div class="collection-series-wrapper">
 ${replacementsHtml}
 </div>`;
 }
-// 🔥 Переход к переводчику в коллекции (раскрывает «Переводчики» и его список)
 function scrollToTranslator(translatorName, group) {
 if (!collectionDropdown.classList.contains('open')) {
 collectionBtn.click();
@@ -3121,23 +3019,6 @@ setTimeout(() => { todayCell.style.boxShadow = ''; }, 2000);
 function renderView() {
 const wrapper = document.getElementById('calendar-wrapper');
 wrapper.innerHTML = '';
-// 🔥 Недельные режимы всегда показывают свою неделю целиком,
-// даже если она целиком в прошлом месяце (месяц подменяется автоматически)
-if (calendarViewFilter === 'week' || calendarViewFilter === 'last-week') {
-const wk = getWeekRange(calendarViewFilter === 'week' ? 0 : -1);
-const anchor = getWeekAnchorMonth(wk);
-const value = `${anchor.year}-${anchor.month}`;
-if (monthFilterInput.value !== value) {
-monthFilterInput.value = value;
-monthTriggerText.textContent = `${monthNames[anchor.month]} ${anchor.year}`;
-monthDropdown.querySelectorAll('.custom-select-option').forEach(o => o.classList.remove('selected'));
-const opt = monthDropdown.querySelector(`[data-value="${value}"]`);
-if (opt) opt.classList.add('selected');
-}
-currentRenderContext = { mode: 'month', year: anchor.year, month: anchor.month };
-wrapper.appendChild(createMonthBlock(anchor.year, anchor.month));
-return;
-}
 const filter = parseFilterValue(monthFilterInput.value);
 if (filter.mode === 'all') {
 currentRenderContext = { mode: 'year', year: null, month: null };
@@ -3166,7 +3047,6 @@ wrapper.appendChild(createMonthBlock(filter.year, filter.month));
 function createMonthBlock(year, monthIndex) {
 const wrapper = document.createElement('div');
 wrapper.className = 'mb-8 last:mb-0';
-// 🔥 Стрелки переключения месяца — над названием месяца
 const monthNav = document.createElement('div');
 monthNav.className = 'month-nav';
 const prevBtn = document.createElement('button');
@@ -3314,8 +3194,7 @@ allCells.push({ type: 'next-month', day, dayIndex, dateObj, dayEvents, row, col,
 }
 const isMobileView = window.innerWidth < 768;
 let minRow = 1;
-// 🔥 Поднятие строк не применяем в недельных режимах, чтобы неделя не скрывалась
-if ((activeFilters.airing || activeFilters.voice || activeFilters.dub) && !isMobileView && calendarViewFilter === 'month') {
+if ((activeFilters.airing || activeFilters.voice || activeFilters.dub) && !isMobileView) {
 for (const cell of allCells) {
 if (!cell.isPastDay || cell.dayEvents.length > 0) { minRow = cell.row; break; }
 }
@@ -3332,10 +3211,10 @@ rangeEnd = currentWeek.weekEnd;
 rangeStart = lastWeek.weekStart;
 rangeEnd = lastWeek.weekEnd;
 }
-// 🔥 В недельных режимах показываем ровно 7 дней недели (включая дни соседнего месяца)
+// 🔥 Прошлая логика: недельный фильтр показывает месяц начиная с начала недели,
+// а НЕ обрезает календарь до одной недели
 const filteredCells = visibleCells.filter(cell => {
 if (!rangeStart) return true;
-if (rangeEnd) return cell.dateObj >= rangeStart && cell.dateObj <= rangeEnd;
 return cell.dateObj >= rangeStart;
 });
 const finalCells = filteredCells.map((cell, index) => ({
@@ -3345,8 +3224,6 @@ displayCol: (index % 7) + 1
 }));
 finalCells.forEach(cell => {
 const { type, day, dayIndex, dateObj, dayEvents, col, displayRow, isPastDay, isToday, displayCol } = cell;
-// 🔥 В недельных режимах дни соседнего месяца, входящие в отображаемую неделю,
-// не затемняем — показываем как обычные дни (в т.ч. прошлая неделя целиком в прошлом месяце)
 const isRealCurrent = dateObj.getMonth() === today.getMonth() && dateObj.getFullYear() === today.getFullYear();
 const inActiveWeek = !!(rangeStart && rangeEnd && dateObj >= rangeStart && dateObj <= rangeEnd);
 const treatAsCurrent = (type !== 'current-month') && (
