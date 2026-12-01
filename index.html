@@ -638,6 +638,67 @@ background: rgba(15, 23, 42, 0.98);
 backdrop-filter: blur(16px);
 z-index: 10;
 }
+/* 🔥 Верхние списки Коллекции: «Иви о Турции» и «Переводчики» (взаимно сворачиваются) */
+.collection-top-group {
+margin: 12px 16px;
+border: 1px solid rgba(148, 163, 184, 0.12);
+border-radius: 10px;
+background: rgba(30, 41, 59, 0.3);
+overflow: hidden;
+}
+.collection-top-header {
+display: flex;
+align-items: center;
+justify-content: space-between;
+padding: 12px 14px;
+cursor: pointer;
+user-select: none;
+transition: background 0.2s;
+}
+.collection-top-header:hover { background: rgba(30, 41, 59, 0.5); }
+.collection-top-title {
+font-weight: 700;
+font-size: 14px;
+color: #e2e8f0;
+display: flex;
+align-items: center;
+gap: 8px;
+}
+.collection-top-group.expanded .collection-status-arrow { transform: rotate(180deg); }
+.collection-top-content {
+display: grid;
+grid-template-rows: 0fr;
+transition: grid-template-rows 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.collection-top-content > .collection-top-inner {
+overflow: hidden;
+min-height: 0;
+}
+.collection-top-group.expanded .collection-top-content { grid-template-rows: 1fr; }
+.collection-top-inner .collection-section { border-bottom: none; padding: 4px 12px 12px; }
+/* 🔥 Блоки каналов Иви */
+.ivi-row { flex-wrap: wrap; }
+.ivi-name {
+flex: 1 1 140px;
+min-width: 0;
+font-size: 13px;
+font-weight: 600;
+color: #e2e8f0;
+}
+.ivi-platform-btn {
+flex: none;
+font-size: 11px;
+font-weight: 700;
+padding: 5px 10px;
+border-radius: 6px;
+text-decoration: none;
+transition: all 0.2s;
+border: 1px solid;
+}
+.ivi-platform-btn.tg { color: #7dd3fc; background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.35); }
+.ivi-platform-btn.tg:hover { background: rgba(56, 189, 248, 0.25); }
+.ivi-platform-btn.vk { color: #93c5fd; background: rgba(59, 130, 246, 0.12); border-color: rgba(59, 130, 246, 0.35); }
+.ivi-platform-btn.vk:hover { background: rgba(59, 130, 246, 0.25); }
 .collection-section {
 padding: 12px 16px;
 border-bottom: 1px solid rgba(148, 163, 184, 0.08);
@@ -1727,6 +1788,11 @@ el.classList.remove('expanded');
 collectionContent.querySelectorAll('.copy-tooltip.visible').forEach(el => {
 el.classList.remove('visible');
 });
+// 🔥 Возврат к виду по умолчанию: каналы Иви открыты, переводчики скрыты
+const iviGroup = collectionContent.querySelector('#collection-ivi-group');
+const trGroup = collectionContent.querySelector('#collection-translators-group');
+if (iviGroup) iviGroup.classList.add('expanded');
+if (trGroup) trGroup.classList.remove('expanded');
 // 🔥 Возврат календаря к актуальному на сегодня периоду,
 // если он был изменён кликами внутри Коллекции
 if (collectionNavPending) {
@@ -2501,6 +2567,7 @@ scrollToCell(dateStr, series);
 }
 // 🔥 Подводим раскрытый блок в видимую зону панели (после плавного раскрытия)
 function revealCollectionBlock(el) {
+if (!el) return;
 setTimeout(() => {
 if (!collectionDropdown.classList.contains('open')) return;
 const dropRect = collectionDropdown.getBoundingClientRect();
@@ -2510,58 +2577,104 @@ collectionDropdown.scrollBy({ top: elRect.bottom - dropRect.bottom + 16, behavio
 }
 }, 480);
 }
-// 🔥 Рендер Турецкой коллекции с новой логикой
-function renderCollection() {
-if (!TRANSLATORS) {
-collectionContent.innerHTML = '<div class="updates-dropdown-empty">Загрузка коллекции...</div>';
-return;
+// 🔥 Блоки каналов Иви (видны по умолчанию при открытии Коллекции)
+function renderIviChannels() {
+const copyA = 'Здравствуйте! Задать вопросы переводчику можно в нашем канале https://t.me/ivi_turk под постом о трансляции интересующего сериала.';
+const copyB = 'Здравствуйте! Наш канал в Макс можно найти по нику @ivi_turk или названию Иви | Турецкие сериалы';
+return `<div class="collection-section">
+<div class="collection-link-row ivi-row" style="position: relative;">
+<span class="ivi-name">Иви | Турецкие сериалы</span>
+<a class="ivi-platform-btn tg" href="tg://resolve?domain=ivi_turk" target="_blank" rel="noopener" onclick="event.stopPropagation();">Telegram</a>
+<a class="ivi-platform-btn vk" href="https://vk.ru/ivi_turk" target="_blank" rel="noopener" onclick="event.stopPropagation();">ВК</a>
+<button class="copy-link-btn" title="Скопировать текст" onclick="event.stopPropagation();">💬</button>
+<div class="copy-tooltip"><div class="copy-tooltip-text" data-copy-text="${escapeHtml(copyA)}">${escapeHtml(copyA)}</div></div>
+</div>
+<div class="collection-link-row ivi-row" style="position: relative;">
+<span class="ivi-name">Иви | Турецкие сериалы в Макс</span>
+<button class="copy-link-btn" title="Скопировать текст" onclick="event.stopPropagation();">💬</button>
+<div class="copy-tooltip"><div class="copy-tooltip-text" data-copy-text="${escapeHtml(copyB)}">${escapeHtml(copyB)}</div></div>
+</div>
+</div>`;
 }
+// 🔥 Рендер Турецкой коллекции: сверху «Иви о Турции» (открыт), ниже «Переводчики» (скрыт)
+function renderCollection() {
 const hasReplacements = (t) => t && t.replacementsDone && t.replacementsDone.length > 0;
-const hasAnyData =
+const hasAnyData = TRANSLATORS && (
 (TRANSLATORS.sabina && (TRANSLATORS.sabina.series.length > 0 || hasReplacements(TRANSLATORS.sabina))) ||
 (TRANSLATORS.getDizi && TRANSLATORS.getDizi.translators.some(t => t.series.length > 0 || hasReplacements(t))) ||
-(TRANSLATORS.ulker && (TRANSLATORS.ulker.series.length > 0 || hasReplacements(TRANSLATORS.ulker)));
-if (!hasAnyData) {
-collectionContent.innerHTML = '<div class="updates-dropdown-empty">Коллекция пуста. Проверьте, что в столбце H таблицы указаны имена: Сабина, Улькер, Пакиза, Сюзанна, Сама, Фидан.</div>';
-return;
-}
-let html = '';
+(TRANSLATORS.ulker && (TRANSLATORS.ulker.series.length > 0 || hasReplacements(TRANSLATORS.ulker))));
+let translatorsHtml = '';
+if (!TRANSLATORS) {
+translatorsHtml = '<div class="updates-dropdown-empty">Загрузка коллекции...</div>';
+} else if (!hasAnyData) {
+translatorsHtml = '<div class="updates-dropdown-empty">Коллекция пуста. Проверьте, что в столбце H таблицы указаны имена: Сабина, Улькер, Пакиза, Сюзанна, Сама, Фидан.</div>';
+} else {
 // Сабина
 if (TRANSLATORS.sabina && (TRANSLATORS.sabina.series.length > 0 || hasReplacements(TRANSLATORS.sabina))) {
-html += `<div class="collection-section">`;
-html += renderCollectionLinkRow(TRANSLATORS.sabina.channelName, TRANSLATORS.sabina.channel, 'Telegram');
-html += `<div class="collection-translator" data-translator="sabina">
+translatorsHtml += `<div class="collection-section">`;
+translatorsHtml += renderCollectionLinkRow(TRANSLATORS.sabina.channelName, TRANSLATORS.sabina.channel, 'Telegram');
+translatorsHtml += `<div class="collection-translator" data-translator="sabina">
 <div class="collection-translator-name">${TRANSLATORS.sabina.name}</div>
 <div class="collection-series-list"><div class="collection-series-inner">`;
-html += renderTranslatorSeries(TRANSLATORS.sabina.series, TRANSLATORS.sabina.replacementsDone);
-html += `</div></div></div></div>`;
+translatorsHtml += renderTranslatorSeries(TRANSLATORS.sabina.series, TRANSLATORS.sabina.replacementsDone);
+translatorsHtml += `</div></div></div></div>`;
 }
 // GET DIZI
 if (TRANSLATORS.getDizi && TRANSLATORS.getDizi.translators.some(t => t.series.length > 0 || hasReplacements(t))) {
-html += `<div class="collection-section">`;
-html += renderCollectionLinkRow(TRANSLATORS.getDizi.groupName, TRANSLATORS.getDizi.group, 'ВК');
+translatorsHtml += `<div class="collection-section">`;
+translatorsHtml += renderCollectionLinkRow(TRANSLATORS.getDizi.groupName, TRANSLATORS.getDizi.group, 'ВК');
 TRANSLATORS.getDizi.translators.forEach(t => {
 if (t.series.length > 0 || hasReplacements(t)) {
-html += `<div class="collection-translator" data-translator="getdizi-${t.name}">
+translatorsHtml += `<div class="collection-translator" data-translator="getdizi-${t.name}">
 <div class="collection-translator-name">${t.name}</div>
 <div class="collection-series-list"><div class="collection-series-inner">`;
-html += renderTranslatorSeries(t.series, t.replacementsDone);
-html += `</div></div></div>`;
+translatorsHtml += renderTranslatorSeries(t.series, t.replacementsDone);
+translatorsHtml += `</div></div></div>`;
 }
 });
-html += `</div>`;
+translatorsHtml += `</div>`;
 }
 // Улькер
 if (TRANSLATORS.ulker && (TRANSLATORS.ulker.series.length > 0 || hasReplacements(TRANSLATORS.ulker))) {
-html += `<div class="collection-section">`;
-html += renderCollectionLinkRow(TRANSLATORS.ulker.channelName, TRANSLATORS.ulker.channel, 'Telegram');
-html += `<div class="collection-translator" data-translator="ulker">
+translatorsHtml += `<div class="collection-section">`;
+translatorsHtml += renderCollectionLinkRow(TRANSLATORS.ulker.channelName, TRANSLATORS.ulker.channel, 'Telegram');
+translatorsHtml += `<div class="collection-translator" data-translator="ulker">
 <div class="collection-translator-name">${TRANSLATORS.ulker.name}</div>
 <div class="collection-series-list"><div class="collection-series-inner">`;
-html += renderTranslatorSeries(TRANSLATORS.ulker.series, TRANSLATORS.ulker.replacementsDone);
-html += `</div></div></div></div>`;
+translatorsHtml += renderTranslatorSeries(TRANSLATORS.ulker.series, TRANSLATORS.ulker.replacementsDone);
+translatorsHtml += `</div></div></div></div>`;
 }
+}
+let html = '';
+html += `<div class="collection-top-group expanded" id="collection-ivi-group">
+<div class="collection-top-header"><div class="collection-top-title">📺 Иви о Турции</div><span class="collection-status-arrow">▼</span></div>
+<div class="collection-top-content"><div class="collection-top-inner">`;
+html += renderIviChannels();
+html += `</div></div></div>`;
+html += `<div class="collection-top-group" id="collection-translators-group">
+<div class="collection-top-header"><div class="collection-top-title">🎙️ Переводчики</div><span class="collection-status-arrow">▼</span></div>
+<div class="collection-top-content"><div class="collection-top-inner">`;
+html += translatorsHtml;
+html += `</div></div></div>`;
 collectionContent.innerHTML = html;
+// 🔥 Верхние списки: раскрытие одного сворачивает другой
+collectionContent.querySelectorAll('.collection-top-header').forEach(header => {
+header.addEventListener('click', (e) => {
+e.stopPropagation();
+const group = header.closest('.collection-top-group');
+let other = null;
+collectionContent.querySelectorAll('.collection-top-group').forEach(g => { if (g !== group) other = g; });
+const willExpand = !group.classList.contains('expanded');
+if (willExpand) {
+group.classList.add('expanded');
+if (other) other.classList.remove('expanded');
+} else {
+group.classList.remove('expanded');
+if (other) other.classList.add('expanded');
+}
+revealCollectionBlock(willExpand ? group : other);
+});
+});
 // Обработчики accordion переводчиков
 collectionContent.querySelectorAll('.collection-translator').forEach(translator => {
 translator.addEventListener('click', (e) => {
@@ -2785,7 +2898,7 @@ return `<div class="collection-series-wrapper">
 ${replacementsHtml}
 </div>`;
 }
-// 🔥 Переход к переводчику в коллекции (раскрывает его список)
+// 🔥 Переход к переводчику в коллекции (раскрывает «Переводчики» и его список)
 function scrollToTranslator(translatorName, group) {
 if (!collectionDropdown.classList.contains('open')) {
 collectionBtn.click();
@@ -2801,6 +2914,10 @@ selector = `[data-translator="getdizi-${displayName}"]`;
 }
 if (selector) {
 setTimeout(() => {
+const trGroup = collectionContent.querySelector('#collection-translators-group');
+const iviGroup = collectionContent.querySelector('#collection-ivi-group');
+if (trGroup) trGroup.classList.add('expanded');
+if (iviGroup) iviGroup.classList.remove('expanded');
 const translatorEl = collectionContent.querySelector(selector);
 if (translatorEl) {
 if (!translatorEl.classList.contains('expanded')) {
