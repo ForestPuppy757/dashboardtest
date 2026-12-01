@@ -769,14 +769,19 @@ transition: transform 0.3s;
 .collection-translator.expanded .collection-translator-name::after {
 transform: rotate(180deg);
 }
+/* 🔥 Плавное раскрытие списков (grid-rows, без скачков max-height) */
 .collection-series-list {
-max-height: 0;
+display: grid;
+grid-template-rows: 0fr;
+transition: grid-template-rows 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.collection-series-list > .collection-series-inner {
 overflow: hidden;
-transition: max-height 0.4s ease;
+min-height: 0;
+padding-top: 8px;
 }
 .collection-translator.expanded .collection-series-list {
-max-height: 5000px;
-margin-top: 8px;
+grid-template-rows: 1fr;
 }
 /* 🔥 Группы статусов с accordion */
 .collection-status-group {
@@ -824,14 +829,17 @@ transition: transform 0.3s;
 transform: rotate(180deg);
 }
 .collection-status-content {
-max-height: 0;
+display: grid;
+grid-template-rows: 0fr;
+transition: grid-template-rows 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.collection-status-content > .collection-status-inner {
 overflow: hidden;
-transition: max-height 0.4s ease;
-padding: 0 12px;
+min-height: 0;
+padding: 0 12px 12px;
 }
 .collection-status-group.expanded .collection-status-content {
-max-height: 3000px;
-padding: 0 12px 12px;
+grid-template-rows: 1fr;
 }
 .collection-series-item {
 display: flex;
@@ -1045,6 +1053,9 @@ let selectedDubKey = null;
 let currentRenderContext = { mode: 'month', year: null, month: null };
 let savedMonthFilter = null;
 let calendarViewFilter = 'month';
+// 🔥 Если календарь ушёл в другой период из-за кликов внутри Коллекции —
+// при сворачивании Коллекции возвращаем актуальный на сегодня месяц
+let collectionNavPending = false;
 const seriesSearch = document.getElementById('series-search');
 const searchClear = document.getElementById('search-clear');
 const searchDropdown = document.getElementById('search-dropdown');
@@ -1289,6 +1300,11 @@ console.log('🔍 Строим коллекцию из', allEvents.length, 'со
 TRANSLATORS = buildTranslatorsFromCSV();
 renderCollection();
 }
+// 🔥 Винительный падеж для пояснений «(заменяла …)»
+function accusativeName(name) {
+const map = { 'Сабина': 'Сабину', 'Пакиза': 'Пакизу', 'Сюзанна': 'Сюзанну', 'Сама': 'Саму', 'Фидан': 'Фидан', 'Улькер': 'Улькер' };
+return map[name] || name;
+}
 function buildTranslatorsFromCSV() {
 const seriesData = {};
 const allTranslators = new Set();
@@ -1384,11 +1400,7 @@ status = 'new-season';
 }
 }
 const lastEpisodeForClick = lastEpisodeBeforeToday || (episodes.length > 0 ? episodes[0] : null);
-// 🔥 Находим блоки переводчиков БЕЗ ложных замен.
-// Пустая ячейка переводчика — это продолжение предыдущего указанного переводчика
-// (а до первого указания — самого первого указанного), а НЕ смена переводчика.
-// Благодаря этому сериалы без реальных замен не получают пояснений о заменах.
-// Пояснения создаются только при переходе от одного указанного переводчика к другому.
+// 🔥 Блоки переводчиков без ложных замен: пустая ячейка наследует переводчика
 const totalEps = episodes.length;
 const translatorIdentity = (name) => getTranslatorGroup(name) || String(name).toLowerCase();
 const firstKnownEp = episodes.find(ep => ep.translator);
@@ -1423,12 +1435,16 @@ currentBlock.endIdx = i;
 }
 }
 if (currentBlock) pushBlock(currentBlock);
-// 🔥 Пояснения о заменах и раздел «Замены»:
-// - разовая/временная замена (блок строго внутри сериала) даёт пояснение
-//   основному переводчику («Была замена в N серии S сезона (заменяла ИМЯ)»)
-//   и запись в раздел «Замены» у самого заменщика (без попадания в «В эфире»);
-// - полная передача сериала даёт «Слышим до ... (новый переводчик ИМЯ)» у прежнего
-//   и «Слышим с ... (предыдущий переводчик ИМЯ)» у забравшего сериал.
+// 🔥 Владелец сериала — переводчик с наибольшим числом серий.
+// Только «гость» (внутренний блок другого переводчика) попадает в «Замены»;
+// того, кого заменяли, в его «Заменах» не показываем — только в «В эфире».
+const episodeCountBy = {};
+allBlocks.forEach(b => { episodeCountBy[b.name] = (episodeCountBy[b.name] || 0) + (b.endIdx - b.startIdx + 1); });
+let ownerName = null, ownerCount = -1;
+allBlocks.forEach(b => {
+const c = episodeCountBy[b.name];
+if (c > ownerCount) { ownerCount = c; ownerName = b.name; }
+});
 const notesByTranslator = {};
 const doneByTranslator = {};
 const listingByTranslator = {};
@@ -1439,7 +1455,7 @@ if (!date) return;
 const d = new Date(date);
 if (!listingByTranslator[name] || d < listingByTranslator[name]) listingByTranslator[name] = d;
 };
-const isReplacementBlock = (b) => b.startIdx !== 0 && b.endIdx !== totalEps - 1;
+const isGuestBlock = (b) => b.startIdx !== 0 && b.endIdx !== totalEps - 1 && b.name !== ownerName;
 for (let bi = 0; bi < allBlocks.length; bi++) {
 const b = allBlocks[bi];
 const isAtStart = b.startIdx === 0;
@@ -1451,9 +1467,8 @@ if (isAtStart && isAtEnd) {
 // Озвучивает весь сериал — без замен
 const d = new Date(b.start.dateObj); d.setDate(d.getDate() - 1);
 markListing(b.name, d);
-} else if (isReplacementBlock(b)) {
-// Разовая или временная замена: пояснение основному переводчику,
-// а сам заменщик получает запись в раздел «Замены»
+} else if (isGuestBlock(b)) {
+// Разовая/временная замена: пояснение основному переводчику и запись в «Замены» гостя
 const host = prevBlock ? prevBlock.name : (nextBlock ? nextBlock.name : null);
 if (host) {
 addNote(host, isSingle ? {
@@ -1474,20 +1489,22 @@ activateDate: b.start.dateObj,
 episode: { season: b.start.season, episode: b.start.episode, date: b.start.date }
 });
 }
+const replacedName = prevBlock ? prevBlock.name : (nextBlock ? nextBlock.name : null);
 addDone(b.name, {
 seriesName: seriesName,
 seriesStatus: status,
 season: b.start.season, episode: b.start.episode,
 season2: b.end.season, episode2: b.end.episode,
 single: isSingle,
-date: b.start.date
+date: b.start.date,
+replacedName: replacedName,
+replacedGroup: replacedName ? getTranslatorGroup(replacedName) : null
 });
 } else if (isAtStart && !isAtEnd) {
 // Начинает сериал, но больше его не ведёт
 const d = new Date(b.start.dateObj); d.setDate(d.getDate() - 1);
 markListing(b.name, d);
 if (nextBlock && nextBlock.startIdx !== 0 && nextBlock.endIdx === totalEps - 1) {
-// Сериал полностью забрал другой переводчик
 addNote(b.name, {
 type: 'end',
 prefix: `Слышим до ${b.end.episode} серии ${b.end.season} сезона`,
@@ -1498,10 +1515,10 @@ activateDate: nextBlock.start.dateObj,
 episode: { season: b.end.season, episode: b.end.episode, date: b.end.date }
 });
 }
-} else {
-// Блок до конца сериала: либо полная передача, либо возврат после разовой замены
+} else if (!isAtStart && isAtEnd) {
+// Блок до конца: полная передача или возврат после разовой замены
 const prevPrevBlock = bi > 1 ? allBlocks[bi - 2] : null;
-const isReturn = prevBlock && isReplacementBlock(prevBlock) && prevPrevBlock && prevPrevBlock.name === b.name;
+const isReturn = prevBlock && isGuestBlock(prevBlock) && prevPrevBlock && prevPrevBlock.name === b.name;
 const d = new Date(b.start.dateObj); d.setDate(d.getDate() - 1);
 markListing(b.name, d);
 if (!isReturn) {
@@ -1514,6 +1531,10 @@ otherGroup: prevBlock ? getTranslatorGroup(prevBlock.name) : null,
 episode: { season: b.start.season, episode: b.start.episode, date: b.start.date }
 });
 }
+} else {
+// Возврат владельца сериала после разовой замены — только список, без «Замен»
+const d = new Date(b.start.dateObj); d.setDate(d.getDate() - 1);
+markListing(b.name, d);
 }
 }
 const involvedNames = Object.keys(translatorBlocks);
@@ -1546,17 +1567,17 @@ target.series.push(seriesInfo);
 }
 console.log('Итог коллекции:', {
 sabina: translators.sabina.series.map(s => s.name),
-sabina_replacements: translators.sabina.replacementsDone.map(r => r.seriesName),
+sabina_replacements: translators.sabina.replacementsDone.map(r => `${r.seriesName} (заменяла ${r.replacedName})`),
 getDizi_Пакиза: translators.getDizi.translators[0].series.map(s => s.name),
-getDizi_Пакиза_replacements: translators.getDizi.translators[0].replacementsDone.map(r => r.seriesName),
+getDizi_Пакиза_replacements: translators.getDizi.translators[0].replacementsDone.map(r => `${r.seriesName} (заменяла ${r.replacedName})`),
 getDizi_Сюзанна: translators.getDizi.translators[1].series.map(s => s.name),
-getDizi_Сюзанна_replacements: translators.getDizi.translators[1].replacementsDone.map(r => r.seriesName),
+getDizi_Сюзанна_replacements: translators.getDizi.translators[1].replacementsDone.map(r => `${r.seriesName} (заменяла ${r.replacedName})`),
 getDizi_Сама: translators.getDizi.translators[2].series.map(s => s.name),
-getDizi_Сама_replacements: translators.getDizi.translators[2].replacementsDone.map(r => r.seriesName),
+getDizi_Сама_replacements: translators.getDizi.translators[2].replacementsDone.map(r => `${r.seriesName} (заменяла ${r.replacedName})`),
 getDizi_Фидан: translators.getDizi.translators[3].series.map(s => s.name),
-getDizi_Фидан_replacements: translators.getDizi.translators[3].replacementsDone.map(r => r.seriesName),
+getDizi_Фидан_replacements: translators.getDizi.translators[3].replacementsDone.map(r => `${r.seriesName} (заменяла ${r.replacedName})`),
 ulker: translators.ulker.series.map(s => s.name),
-ulker_replacements: translators.ulker.replacementsDone.map(r => r.seriesName)
+ulker_replacements: translators.ulker.replacementsDone.map(r => `${r.seriesName} (заменяла ${r.replacedName})`)
 });
 return translators;
 }
@@ -1670,6 +1691,7 @@ option.classList.add('selected');
 closeMonthDropdown();
 savedMonthFilter = option.dataset.value;
 calendarViewFilter = 'month';
+collectionNavPending = false;
 renderView();
 });
 });
@@ -1705,6 +1727,19 @@ el.classList.remove('expanded');
 collectionContent.querySelectorAll('.copy-tooltip.visible').forEach(el => {
 el.classList.remove('visible');
 });
+// 🔥 Возврат календаря к актуальному на сегодня периоду,
+// если он был изменён кликами внутри Коллекции
+if (collectionNavPending) {
+collectionNavPending = false;
+const currentValue = `${currentYear}-${currentMonthIndex}`;
+calendarViewFilter = 'month';
+document.querySelectorAll('.view-filter-btn').forEach(b => b.classList.remove('active'));
+document.querySelectorAll('.view-filter-btn.month').forEach(b => b.classList.add('active'));
+if (monthFilterInput.value !== currentValue) {
+switchMonthTo(currentValue);
+}
+renderView();
+}
 }
 updatesBtn.addEventListener('click', (e) => {
 e.stopPropagation();
@@ -2464,8 +2499,7 @@ scrollToCell(dateStr, series);
 });
 });
 }
-// 🔥 Подводим раскрытый блок в видимую зону панели: высота панели растёт под контент,
-// а если упёрлась в предел экрана — мягко доскролливаем до конца раскрытого списка
+// 🔥 Подводим раскрытый блок в видимую зону панели (после плавного раскрытия)
 function revealCollectionBlock(el) {
 setTimeout(() => {
 if (!collectionDropdown.classList.contains('open')) return;
@@ -2474,7 +2508,7 @@ const elRect = el.getBoundingClientRect();
 if (elRect.bottom > dropRect.bottom - 8) {
 collectionDropdown.scrollBy({ top: elRect.bottom - dropRect.bottom + 16, behavior: 'smooth' });
 }
-}, 220);
+}, 480);
 }
 // 🔥 Рендер Турецкой коллекции с новой логикой
 function renderCollection() {
@@ -2498,9 +2532,9 @@ html += `<div class="collection-section">`;
 html += renderCollectionLinkRow(TRANSLATORS.sabina.channelName, TRANSLATORS.sabina.channel, 'Telegram');
 html += `<div class="collection-translator" data-translator="sabina">
 <div class="collection-translator-name">${TRANSLATORS.sabina.name}</div>
-<div class="collection-series-list">`;
+<div class="collection-series-list"><div class="collection-series-inner">`;
 html += renderTranslatorSeries(TRANSLATORS.sabina.series, TRANSLATORS.sabina.replacementsDone);
-html += `</div></div></div>`;
+html += `</div></div></div></div>`;
 }
 // GET DIZI
 if (TRANSLATORS.getDizi && TRANSLATORS.getDizi.translators.some(t => t.series.length > 0 || hasReplacements(t))) {
@@ -2510,9 +2544,9 @@ TRANSLATORS.getDizi.translators.forEach(t => {
 if (t.series.length > 0 || hasReplacements(t)) {
 html += `<div class="collection-translator" data-translator="getdizi-${t.name}">
 <div class="collection-translator-name">${t.name}</div>
-<div class="collection-series-list">`;
+<div class="collection-series-list"><div class="collection-series-inner">`;
 html += renderTranslatorSeries(t.series, t.replacementsDone);
-html += `</div></div>`;
+html += `</div></div></div>`;
 }
 });
 html += `</div>`;
@@ -2523,9 +2557,9 @@ html += `<div class="collection-section">`;
 html += renderCollectionLinkRow(TRANSLATORS.ulker.channelName, TRANSLATORS.ulker.channel, 'Telegram');
 html += `<div class="collection-translator" data-translator="ulker">
 <div class="collection-translator-name">${TRANSLATORS.ulker.name}</div>
-<div class="collection-series-list">`;
+<div class="collection-series-list"><div class="collection-series-inner">`;
 html += renderTranslatorSeries(TRANSLATORS.ulker.series, TRANSLATORS.ulker.replacementsDone);
-html += `</div></div></div>`;
+html += `</div></div></div></div>`;
 }
 collectionContent.innerHTML = html;
 // Обработчики accordion переводчиков
@@ -2549,7 +2583,7 @@ if (willExpand) revealCollectionBlock(group);
 }
 });
 });
-// Обработчики клика на сериал
+// Обработчики клика на сериал / запись «Замены» — переход на календарь серии
 collectionContent.querySelectorAll('.collection-series-item').forEach(item => {
 item.addEventListener('click', (e) => {
 e.stopPropagation();
@@ -2558,10 +2592,11 @@ const dateStr = item.dataset.date;
 if (dateStr && seriesName) {
 closeCollectionDropdown();
 scrollToCell(dateStr, seriesName);
+collectionNavPending = true;
 }
 });
 });
-// Обработчики клика на имя переводчика в замене
+// Обработчики клика на имя переводчика в замене — раскрываем его список
 collectionContent.querySelectorAll('.replacement-translator').forEach(link => {
 link.addEventListener('click', (e) => {
 e.stopPropagation();
@@ -2640,7 +2675,7 @@ return `<div class="collection-link-row" style="position: relative;">
 </div>
 </div>`;
 }
-// 🔥 Рендер сериалов переводчика с группировкой по статусам + раздел «Замены» сверху
+// 🔥 Рендер сериалов переводчика: «Замены» сверху, затем статусы. Плавное раскрытие.
 function renderTranslatorSeries(seriesList, replacementsDone) {
 const filteredSeries = seriesList.filter(s => {
 if (!s.showFromDate) return true;
@@ -2656,18 +2691,18 @@ const airingSeries = filteredSeries.filter(s => s.status === 'airing');
 const newSeasonSeries = filteredSeries.filter(s => s.status === 'new-season');
 const endedSeries = filteredSeries.filter(s => s.status === 'ended');
 let html = '';
-// 🔥 Раздел «Замены» — разовые/временные замены этого переводчика (оранжевый, сверху)
+// 🔥 Раздел «Замены» — только сериалы, где этот переводчик кого-то разово заменил
 if (visibleReplacements.length > 0) {
 html += `<div class="collection-status-group expanded">`;
 html += `<div class="collection-status-header">
 <div class="collection-status-title replacements">Замены (${visibleReplacements.length})</div>
 <span class="collection-status-arrow">▼</span>
 </div>`;
-html += `<div class="collection-status-content">`;
+html += `<div class="collection-status-content"><div class="collection-status-inner">`;
 for (const r of visibleReplacements) {
 html += renderReplacementEntry(r);
 }
-html += `</div></div>`;
+html += `</div></div></div>`;
 }
 const statusGroups = [
 { key: 'airing', label: 'В эфире', series: airingSeries },
@@ -2681,16 +2716,16 @@ html += `<div class="collection-status-header">
 <div class="collection-status-title ${group.key}">${group.label} (${group.series.length})</div>
 <span class="collection-status-arrow">▼</span>
 </div>`;
-html += `<div class="collection-status-content">`;
+html += `<div class="collection-status-content"><div class="collection-status-inner">`;
 for (const s of group.series) {
 html += renderCollectionSeriesItem(s);
 }
-html += `</div></div>`;
+html += `</div></div></div>`;
 }
 return html;
 }
-// 🔥 Элемент раздела «Замены»: сериал + сезон/серия, клик ведёт на календарь этой серии,
-// кружок статуса соответствует статусу сериала на сегодняшний день
+// 🔥 Элемент «Замены»: сериал + сезон/серия + кликабельное «(заменяла …)»,
+// кружок статуса = статус сериала на сегодня, клик по строке → календарь серии
 function renderReplacementEntry(r) {
 let epLabel;
 if (r.single) {
@@ -2700,10 +2735,18 @@ epLabel = `${r.season} сезон ${r.episode}–${r.episode2} серии`;
 } else {
 epLabel = `${r.season} сезон ${r.episode} серия – ${r.season2} сезон ${r.episode2} серия`;
 }
+let replacedHtml = '';
+if (r.replacedName) {
+const acc = accusativeName(r.replacedName);
+const nameHtml = r.replacedGroup
+? `<span class="replacement-translator" data-translator="${escapeHtml(r.replacedName)}" data-group="${escapeHtml(r.replacedGroup)}">${escapeHtml(acc)}</span>`
+: escapeHtml(acc);
+replacedHtml = ` <span style="color: #94a3b8; font-weight: 400;">(заменяла ${nameHtml})</span>`;
+}
 return `<div class="collection-series-wrapper">
 <div class="collection-series-item" data-series="${escapeHtml(r.seriesName)}" data-date="${r.date}">
 <div class="collection-series-status ${r.seriesStatus}"></div>
-<div class="collection-series-name">${escapeHtml(r.seriesName)} <span style="color: #94a3b8; font-weight: 400;">${epLabel}</span></div>
+<div class="collection-series-name">${escapeHtml(r.seriesName)} <span style="color: #94a3b8; font-weight: 400;">${epLabel}</span>${replacedHtml}</div>
 </div>
 </div>`;
 }
@@ -2742,7 +2785,7 @@ return `<div class="collection-series-wrapper">
 ${replacementsHtml}
 </div>`;
 }
-// 🔥 Переход к переводчику в коллекции
+// 🔥 Переход к переводчику в коллекции (раскрывает его список)
 function scrollToTranslator(translatorName, group) {
 if (!collectionDropdown.classList.contains('open')) {
 collectionBtn.click();
@@ -2764,6 +2807,7 @@ if (!translatorEl.classList.contains('expanded')) {
 translatorEl.classList.add('expanded');
 }
 translatorEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+revealCollectionBlock(translatorEl);
 }
 }, 300);
 }
