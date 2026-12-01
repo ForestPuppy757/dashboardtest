@@ -207,16 +207,17 @@ overflow-y: auto;
 .updates-dropdown::-webkit-scrollbar-track { background: transparent; }
 .updates-dropdown::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.3); border-radius: 3px; }
 .updates-dropdown::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.5); }
+/* 🔥 На мобильных панель Обновлений остаётся привязанной к кнопке (как на десктопе) */
 @media (max-width: 768px) {
 .updates-dropdown {
-right: auto;
-width: auto;
+position: absolute;
+top: calc(100% + 8px);
+left: auto;
+right: 0;
+bottom: auto;
+width: min(380px, calc(100vw - 32px));
 max-width: none;
-position: fixed;
-top: auto;
-left: 16px;
-right: 16px;
-max-height: 60vh;
+max-height: calc(100vh - 140px);
 }
 }
 .updates-dropdown-header {
@@ -614,16 +615,17 @@ overflow-y: auto;
 .collection-dropdown::-webkit-scrollbar-track { background: transparent; }
 .collection-dropdown::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.3); border-radius: 3px; }
 .collection-dropdown::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.5); }
+/* 🔥 На мобильных панель Коллекции остаётся привязанной к кнопке (как на десктопе) */
 @media (max-width: 768px) {
 .collection-dropdown {
+position: absolute;
+top: calc(100% + 8px);
 left: auto;
 right: 0;
-width: auto;
+bottom: auto;
+width: min(420px, calc(100vw - 32px));
 max-width: none;
-position: fixed;
-top: auto;
-bottom: 16px;
-max-height: 70vh;
+max-height: calc(100vh - 140px);
 }
 }
 .collection-header {
@@ -676,7 +678,9 @@ min-height: 0;
 }
 .collection-top-group.expanded .collection-top-content { grid-template-rows: 1fr; }
 .collection-top-inner .collection-section { border-bottom: none; padding: 4px 12px 12px; }
-/* 🔥 Блоки каналов Иви */
+/* 🔥 Блоки каналов Иви: кнопки в стиле бейджей переводчиков, кликабельна только кнопка */
+.collection-link-block { margin-bottom: 8px; }
+.collection-link-block .collection-link-row { margin-bottom: 0; }
 .ivi-row { flex-wrap: wrap; }
 .ivi-name {
 flex: 1 1 140px;
@@ -684,21 +688,21 @@ min-width: 0;
 font-size: 13px;
 font-weight: 600;
 color: #e2e8f0;
+cursor: default;
 }
 .ivi-platform-btn {
 flex: none;
 font-size: 11px;
-font-weight: 700;
-padding: 5px 10px;
-border-radius: 6px;
+font-weight: 600;
+color: #94a3b8;
+padding: 2px 8px;
+background: rgba(102, 126, 234, 0.15);
+border-radius: 4px;
 text-decoration: none;
 transition: all 0.2s;
-border: 1px solid;
+cursor: pointer;
 }
-.ivi-platform-btn.tg { color: #7dd3fc; background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.35); }
-.ivi-platform-btn.tg:hover { background: rgba(56, 189, 248, 0.25); }
-.ivi-platform-btn.vk { color: #93c5fd; background: rgba(59, 130, 246, 0.12); border-color: rgba(59, 130, 246, 0.35); }
-.ivi-platform-btn.vk:hover { background: rgba(59, 130, 246, 0.25); }
+.ivi-platform-btn:hover { background: rgba(102, 126, 234, 0.3); color: #e2e8f0; }
 .collection-section {
 padding: 12px 16px;
 border-bottom: 1px solid rgba(148, 163, 184, 0.08);
@@ -762,21 +766,19 @@ color: #e2e8f0;
 color: #10b981;
 border-color: rgba(16, 185, 129, 0.4);
 }
-/* 🔥 Tooltip для копирования */
+/* 🔥 Сообщение для копирования раскрывается ВНУТРИ блока и растягивает его,
+   чтобы весь текст был виден (без наложения на соседние строки) */
 .copy-tooltip {
-position: absolute;
-top: calc(100% + 4px);
-left: 0;
-right: 0;
-background: rgba(15, 23, 42, 0.98);
-border: 1px solid rgba(102, 126, 234, 0.3);
-border-radius: 8px;
-padding: 12px;
-z-index: 100;
-display: none;
-box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+display: grid;
+grid-template-rows: 0fr;
+transition: grid-template-rows 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
-.copy-tooltip.visible { display: block; animation: fadeIn 0.2s ease; }
+.copy-tooltip > .copy-tooltip-inner {
+overflow: hidden;
+min-height: 0;
+padding-top: 4px;
+}
+.copy-tooltip.visible { grid-template-rows: 1fr; }
 .copy-tooltip-text {
 font-size: 13px;
 color: #e2e8f0;
@@ -787,6 +789,7 @@ background: rgba(30, 41, 59, 0.5);
 border: 1px solid rgba(148, 163, 184, 0.15);
 border-radius: 6px;
 transition: all 0.2s;
+word-break: break-word;
 }
 .copy-tooltip-text:hover {
 background: rgba(30, 41, 59, 0.8);
@@ -1784,7 +1787,7 @@ collectionBtn.classList.remove('active');
 collectionContent.querySelectorAll('.collection-translator.expanded, .collection-status-group.expanded').forEach(el => {
 el.classList.remove('expanded');
 });
-// Закрываем все tooltip копирования
+// Закрываем все сообщения для копирования
 collectionContent.querySelectorAll('.copy-tooltip.visible').forEach(el => {
 el.classList.remove('visible');
 });
@@ -1807,6 +1810,7 @@ switchMonthTo(currentValue);
 renderView();
 }
 }
+// 🔥 На мобильных панель Обновлений открывается привязанной к кнопке (как на десктопе)
 updatesBtn.addEventListener('click', (e) => {
 e.stopPropagation();
 const isOpen = updatesDropdown.classList.contains('open');
@@ -1815,24 +1819,12 @@ closeUpdatesDropdown();
 return;
 }
 closeCollectionDropdown();
-const isMobile = window.innerWidth < 768;
-if (isMobile) {
-const btnRect = updatesBtn.getBoundingClientRect();
-const dropdownHeight = Math.min(500, window.innerHeight - btnRect.bottom - 32);
-updatesDropdown.style.top = (btnRect.bottom + 8) + 'px';
-updatesDropdown.style.left = '16px';
-updatesDropdown.style.right = '16px';
-updatesDropdown.style.width = 'auto';
-updatesDropdown.style.maxHeight = dropdownHeight + 'px';
-updatesDropdown.style.position = 'fixed';
-} else {
 updatesDropdown.style.top = '';
 updatesDropdown.style.left = '';
 updatesDropdown.style.right = '';
 updatesDropdown.style.width = '';
 updatesDropdown.style.maxHeight = '';
 updatesDropdown.style.position = '';
-}
 updatesDropdown.classList.add('open');
 updatesBtn.classList.add('active');
 });
@@ -2577,26 +2569,31 @@ collectionDropdown.scrollBy({ top: elRect.bottom - dropRect.bottom + 16, behavio
 }
 }, 480);
 }
-// 🔥 Блоки каналов Иви (видны по умолчанию при открытии Коллекции)
+// 🔥 Блоки каналов Иви (видны по умолчанию при открытии Коллекции).
+// Кликабельны только сами кнопки Telegram/ВК, сообщение раскрывается внутри блока.
 function renderIviChannels() {
 const copyA = 'Здравствуйте! Задать вопросы переводчику можно в нашем канале https://t.me/ivi_turk под постом о трансляции интересующего сериала.';
 const copyB = 'Здравствуйте! Наш канал в Макс можно найти по нику @ivi_turk или названию Иви | Турецкие сериалы';
 return `<div class="collection-section">
-<div class="collection-link-row ivi-row" style="position: relative;">
+<div class="collection-link-block">
+<div class="collection-link-row ivi-row">
 <span class="ivi-name">Иви | Турецкие сериалы</span>
-<a class="ivi-platform-btn tg" href="tg://resolve?domain=ivi_turk" target="_blank" rel="noopener" onclick="event.stopPropagation();">Telegram</a>
-<a class="ivi-platform-btn vk" href="https://vk.ru/ivi_turk" target="_blank" rel="noopener" onclick="event.stopPropagation();">ВК</a>
+<a class="ivi-platform-btn" href="tg://resolve?domain=ivi_turk" target="_blank" rel="noopener" onclick="event.stopPropagation();">Telegram</a>
+<a class="ivi-platform-btn" href="https://vk.ru/ivi_turk" target="_blank" rel="noopener" onclick="event.stopPropagation();">ВК</a>
 <button class="copy-link-btn" title="Скопировать текст" onclick="event.stopPropagation();">💬</button>
-<div class="copy-tooltip"><div class="copy-tooltip-text" data-copy-text="${escapeHtml(copyA)}">${escapeHtml(copyA)}</div></div>
 </div>
-<div class="collection-link-row ivi-row" style="position: relative;">
+<div class="copy-tooltip"><div class="copy-tooltip-inner"><div class="copy-tooltip-text" data-copy-text="${escapeHtml(copyA)}">${escapeHtml(copyA)}</div></div></div>
+</div>
+<div class="collection-link-block">
+<div class="collection-link-row ivi-row">
 <span class="ivi-name">Иви | Турецкие сериалы в Макс</span>
 <button class="copy-link-btn" title="Скопировать текст" onclick="event.stopPropagation();">💬</button>
-<div class="copy-tooltip"><div class="copy-tooltip-text" data-copy-text="${escapeHtml(copyB)}">${escapeHtml(copyB)}</div></div>
+</div>
+<div class="copy-tooltip"><div class="copy-tooltip-inner"><div class="copy-tooltip-text" data-copy-text="${escapeHtml(copyB)}">${escapeHtml(copyB)}</div></div></div>
 </div>
 </div>`;
 }
-// 🔥 Рендер Турецкой коллекции: сверху «Иви о Турции» (открыт), ниже «Переводчики» (скрыт)
+// 🔥 Рендер Турецкой коллекции: сверху «🇹🇷 Иви о Турции» (открыт), ниже «Переводчики» (скрыт)
 function renderCollection() {
 const hasReplacements = (t) => t && t.replacementsDone && t.replacementsDone.length > 0;
 const hasAnyData = TRANSLATORS && (
@@ -2647,7 +2644,7 @@ translatorsHtml += `</div></div></div></div>`;
 }
 let html = '';
 html += `<div class="collection-top-group expanded" id="collection-ivi-group">
-<div class="collection-top-header"><div class="collection-top-title">📺 Иви о Турции</div><span class="collection-status-arrow">▼</span></div>
+<div class="collection-top-header"><div class="collection-top-title">🇹🇷 Иви о Турции</div><span class="collection-status-arrow">▼</span></div>
 <div class="collection-top-content"><div class="collection-top-inner">`;
 html += renderIviChannels();
 html += `</div></div></div>`;
@@ -2718,18 +2715,20 @@ const group = link.dataset.group;
 scrollToTranslator(translatorName, group);
 });
 });
-// Обработчики кнопки копирования
+// 🔥 Обработчики кнопки копирования: сообщение раскрывается внутри блока и растягивает его
 collectionContent.querySelectorAll('.copy-link-btn').forEach(btn => {
 btn.addEventListener('click', (e) => {
 e.stopPropagation();
 e.preventDefault();
-const tooltip = btn.closest('.collection-link-row').querySelector('.copy-tooltip');
+const block = btn.closest('.collection-link-block');
+const tooltip = block ? block.querySelector('.copy-tooltip') : null;
 if (tooltip) {
-// Закрываем все другие tooltip
 collectionContent.querySelectorAll('.copy-tooltip.visible').forEach(t => {
 if (t !== tooltip) t.classList.remove('visible');
 });
+const willShow = !tooltip.classList.contains('visible');
 tooltip.classList.toggle('visible');
+if (willShow) revealCollectionBlock(block);
 }
 });
 });
@@ -2771,21 +2770,21 @@ document.body.removeChild(textarea);
 });
 });
 }
-// 🔥 Рендер строки со ссылкой и кнопкой копирования
+// 🔥 Рендер строки со ссылкой и кнопкой копирования (сообщение внутри блока)
 function renderCollectionLinkRow(name, url, platform) {
 // Для Telegram используем tg:// для открытия приложения
 const appUrl = platform === 'Telegram' ? `tg://resolve?domain=${url.split('/').pop()}` : url;
 const copyText = `Здравствуйте! Вот ссылка на группу переводчика ${url}`;
-return `<div class="collection-link-row" style="position: relative;">
+return `<div class="collection-link-block">
+<div class="collection-link-row">
 <a href="${appUrl}" target="_blank" class="collection-link" onclick="event.stopPropagation();">
 <span class="link-icon">✈️</span>
 <span class="link-text">${name}</span>
 <span class="link-platform">${platform}</span>
 </a>
 <button class="copy-link-btn" title="Скопировать ссылку" onclick="event.stopPropagation();">💬</button>
-<div class="copy-tooltip">
-<div class="copy-tooltip-text" data-copy-text="${escapeHtml(copyText)}">${escapeHtml(copyText)}</div>
 </div>
+<div class="copy-tooltip"><div class="copy-tooltip-inner"><div class="copy-tooltip-text" data-copy-text="${escapeHtml(copyText)}">${escapeHtml(copyText)}</div></div></div>
 </div>`;
 }
 // 🔥 Рендер сериалов переводчика: «Замены» сверху, затем статусы. Плавное раскрытие.
@@ -3133,9 +3132,15 @@ displayCol: (index % 7) + 1
 }));
 finalCells.forEach(cell => {
 const { type, day, dayIndex, dateObj, dayEvents, col, displayRow, isPastDay, isToday, displayCol } = cell;
+// 🔥 В недельных режимах (Неделя / Прошлая неделя) дни ТЕКУЩЕГО реального месяца,
+// попавшие в сетку как соседний месяц, не затемняем — показываем как обычные дни
+const isRealCurrent = dateObj.getMonth() === today.getMonth() && dateObj.getFullYear() === today.getFullYear();
+const treatAsCurrent = (type !== 'current-month') && isRealCurrent &&
+(activeFilters.airing || activeFilters.voice || activeFilters.dub) && calendarViewFilter !== 'month';
+const cellIsToday = dateObj.getTime() === today.getTime();
 let cellEl;
-if (isMobileView && (type === 'prev-month' || type === 'next-month')) return;
-if (type === 'prev-month' || type === 'next-month') {
+if (isMobileView && (type === 'prev-month' || type === 'next-month') && !treatAsCurrent) return;
+if ((type === 'prev-month' || type === 'next-month') && !treatAsCurrent) {
 cellEl = document.createElement('div');
 cellEl.className = `day-cell ${type === 'prev-month' ? 'prev-month-day' : 'next-month-day'}`;
 cellEl.dataset.day = day;
@@ -3154,7 +3159,7 @@ applyCellHighlighting(cellEl, dayEvents, dateObj, type === 'prev-month', false);
 grid.appendChild(cellEl);
 } else {
 const isWeekend = dayIndex >= 5;
-const isTodayHighlight = isToday && !activeFilters.ended;
+const isTodayHighlight = cellIsToday && !activeFilters.ended;
 let cellStyle = 'background: rgba(30, 41, 59, 0.4); min-height: 120px; padding: 8px; display: flex; flex-direction: column; position: relative; transition: all 0.3s; border-radius: 12px; border: 1px solid rgba(148, 163, 184, 0.2);';
 if (!isMobileView) {
 cellStyle += ` grid-column: ${displayCol}; grid-row: ${displayRow};`;
@@ -3164,7 +3169,7 @@ cellEl = document.createElement('div');
 cellEl.className = 'day-cell';
 cellEl.dataset.day = day;
 cellEl.style.cssText = cellStyle;
-if (isToday && !activeFilters.ended) cellEl.id = 'today-cell';
+if (cellIsToday && !activeFilters.ended) cellEl.id = 'today-cell';
 const dayHeader = document.createElement('div');
 dayHeader.style.cssText = 'display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px;';
 const dayName = dayNamesShort[dayIndex];
@@ -3174,7 +3179,7 @@ if ((activeFilters.airing || activeFilters.voice || activeFilters.dub) && isPast
 cellEl.style.opacity = '0.2';
 cellEl.style.filter = 'grayscale(0.6)';
 }
-applyCellHighlighting(cellEl, dayEvents, dateObj, false, isToday);
+applyCellHighlighting(cellEl, dayEvents, dateObj, false, cellIsToday);
 grid.appendChild(cellEl);
 }
 });
