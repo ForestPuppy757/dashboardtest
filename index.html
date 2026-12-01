@@ -1371,38 +1371,48 @@ status = 'new-season';
 }
 }
 const lastEpisodeForClick = lastEpisodeBeforeToday || (episodes.length > 0 ? episodes[0] : null);
-// Находим блоки переводчиков
+// 🔥 Находим блоки переводчиков БЕЗ ложных замен.
+// Пустая ячейка переводчика — это продолжение предыдущего указанного переводчика
+// (а до первого указания — самого первого указанного), а НЕ смена переводчика.
+// Благодаря этому сериалы без реальных замен (например, «Далёкий город»)
+// получают один сплошной блок и не получают пояснений о заменах.
+// Пояснения создаются только при переходе от одного указанного переводчика к другому.
+const totalEps = episodes.length;
+const translatorIdentity = (name) => getTranslatorGroup(name) || String(name).toLowerCase();
+const firstKnownEp = episodes.find(ep => ep.translator);
+let carryName = firstKnownEp ? firstKnownEp.translator : null;
+let carryId = carryName ? translatorIdentity(carryName) : null;
+const effectiveTranslators = episodes.map(ep => {
+if (ep.translator) {
+const id = translatorIdentity(ep.translator);
+if (id !== carryId) { carryName = ep.translator; carryId = id; }
+}
+return { name: carryName, id: carryId };
+});
 const translatorBlocks = {};
 let currentBlock = null;
-let prevTranslator = null;
-for (let i = 0; i < episodes.length; i++) {
-const ep = episodes[i];
-if (!ep.translator) {
+let prevId = null;
+let prevName = null;
+for (let i = 0; i < totalEps; i++) {
+const eff = effectiveTranslators[i];
+if (!eff.id) continue;
+if (eff.id !== prevId) {
 if (currentBlock) {
-if (!translatorBlocks[prevTranslator]) translatorBlocks[prevTranslator] = [];
-translatorBlocks[prevTranslator].push(currentBlock);
-currentBlock = null;
+if (!translatorBlocks[prevName]) translatorBlocks[prevName] = [];
+translatorBlocks[prevName].push(currentBlock);
 }
-prevTranslator = null;
-continue;
-}
-if (ep.translator !== prevTranslator) {
-if (currentBlock) {
-if (!translatorBlocks[prevTranslator]) translatorBlocks[prevTranslator] = [];
-translatorBlocks[prevTranslator].push(currentBlock);
-}
-currentBlock = { start: ep, end: ep, startIdx: i, endIdx: i };
-prevTranslator = ep.translator;
+currentBlock = { start: episodes[i], end: episodes[i], startIdx: i, endIdx: i };
+prevId = eff.id;
+prevName = eff.name;
 } else {
-currentBlock.end = ep;
+currentBlock.end = episodes[i];
 currentBlock.endIdx = i;
 }
 }
-if (currentBlock && prevTranslator) {
-if (!translatorBlocks[prevTranslator]) translatorBlocks[prevTranslator] = [];
-translatorBlocks[prevTranslator].push(currentBlock);
+if (currentBlock && prevName) {
+if (!translatorBlocks[prevName]) translatorBlocks[prevName] = [];
+translatorBlocks[prevName].push(currentBlock);
 }
-const totalEps = episodes.length;
 const blockKeys = Object.keys(translatorBlocks);
 for (const translatorName of blockKeys) {
 const groupResult = getTranslatorGroup(translatorName);
@@ -1432,7 +1442,7 @@ if (!showFromDate || nextEp.dateObj < new Date(showFromDate)) {
 showFromDate = new Date(nextEp.dateObj);
 }
 }
-const nextTranslator = nextEp ? nextEp.translator : null;
+const nextTranslator = (block.endIdx + 1 < totalEps) ? effectiveTranslators[block.endIdx + 1].name : null;
 if (nextTranslator) {
 replacements.push({
 type: 'end',
@@ -1450,8 +1460,7 @@ oneDayBefore.setDate(oneDayBefore.getDate() - 1);
 if (!showFromDate || oneDayBefore < new Date(showFromDate)) {
 showFromDate = oneDayBefore;
 }
-const prevEp = episodes[block.startIdx - 1];
-const prevTranslator = prevEp ? prevEp.translator : null;
+const prevTranslator = block.startIdx > 0 ? effectiveTranslators[block.startIdx - 1].name : null;
 replacements.push({
 type: 'start',
 text: `Слышим с ${block.start.episode} серии ${block.start.season} сезона`,
@@ -1467,10 +1476,8 @@ if (!showFromDate || oneDayBefore < new Date(showFromDate)) {
 showFromDate = oneDayBefore;
 }
 if (isSingle) {
-const prevEp = episodes[block.startIdx - 1];
-const nextEp = episodes[block.startIdx + 1];
-const prevTranslator = prevEp ? prevEp.translator : null;
-const nextTranslator = nextEp ? nextEp.translator : null;
+const prevTranslator = block.startIdx > 0 ? effectiveTranslators[block.startIdx - 1].name : null;
+const nextTranslator = block.startIdx + 1 < totalEps ? effectiveTranslators[block.startIdx + 1].name : null;
 let actionText = '';
 let otherTranslator = null;
 if (prevTranslator && prevTranslator !== translatorName) {
@@ -1488,10 +1495,8 @@ otherGroup: otherTranslator ? getTranslatorGroup(otherTranslator) : null,
 episode: { season: block.start.season, episode: block.start.episode, date: block.start.date }
 });
 } else {
-const prevEp = episodes[block.startIdx - 1];
-const nextEp = episodes[block.endIdx + 1];
-const prevTranslator = prevEp ? prevEp.translator : null;
-const nextTranslator = nextEp ? nextEp.translator : null;
+const prevTranslator = block.startIdx > 0 ? effectiveTranslators[block.startIdx - 1].name : null;
+const nextTranslator = block.endIdx + 1 < totalEps ? effectiveTranslators[block.endIdx + 1].name : null;
 let actionText = '';
 let otherTranslator = null;
 if (prevTranslator && prevTranslator !== translatorName) {
