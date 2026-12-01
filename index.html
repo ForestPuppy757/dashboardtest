@@ -275,6 +275,35 @@ white-space: nowrap;
 font-size: 1.5rem; font-weight: 700; color: #e2e8f0;
 margin-bottom: 1rem; padding-left: 0.5rem; border-left: 4px solid #667eea;
 }
+/* 🔥 Стрелки переключения месяца — над названием, в общем стиле */
+.month-nav {
+display: flex;
+align-items: center;
+gap: 8px;
+margin-bottom: 10px;
+}
+.month-nav-btn {
+width: 38px;
+height: 30px;
+display: flex;
+align-items: center;
+justify-content: center;
+background: rgba(30, 41, 59, 0.5);
+border: 1px solid rgba(148, 163, 184, 0.2);
+border-radius: 10px;
+color: #94a3b8;
+cursor: pointer;
+transition: all 0.2s;
+flex-shrink: 0;
+}
+.month-nav-btn:hover {
+background: rgba(30, 41, 59, 0.85);
+border-color: rgba(102, 126, 234, 0.6);
+color: #c7d2fe;
+box-shadow: 0 0 12px rgba(102, 126, 234, 0.25);
+}
+.month-nav-btn:active { transform: scale(0.94); }
+.month-nav-btn svg { width: 15px; height: 15px; }
 .calendar-grid { display: grid !important; gap: 0.5rem; grid-template-columns: repeat(7, 1fr) !important; }
 @media (max-width: 1024px) { .calendar-grid { grid-template-columns: repeat(4, 1fr) !important; } }
 @media (max-width: 768px) { .calendar-grid { grid-template-columns: repeat(2, 1fr) !important; } }
@@ -640,7 +669,19 @@ top: 0;
 background: rgba(15, 23, 42, 0.98);
 backdrop-filter: blur(16px);
 z-index: 10;
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 10px;
 }
+/* 🔥 Живая синхронизация с таблицей — только индикатор, без кнопок */
+.collection-header-meta { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+.collection-live {
+width: 6px; height: 6px; border-radius: 50%;
+background: #10b981; box-shadow: 0 0 8px #10b981;
+animation: pulse 2s infinite; flex: none;
+}
+.collection-updated { font-size: 10px; font-weight: 600; color: #64748b; white-space: nowrap; }
 /* 🔥 Верхние списки Коллекции: «Иви о Турции» и «Переводчики» (взаимно сворачиваются) */
 .collection-top-group {
 margin: 12px 16px;
@@ -986,7 +1027,13 @@ color: #fed7aa;
 <button class="collection-btn" id="collection-btn" title="Турецкая коллекция">🌩️</button>
 </div>
 <div class="collection-dropdown" id="collection-dropdown">
-<div class="collection-header">💎 Турецкая коллекция</div>
+<div class="collection-header">
+<span>💎 Турецкая коллекция</span>
+<span class="collection-header-meta">
+<span class="collection-live" aria-hidden="true"></span>
+<span class="collection-updated" id="collection-updated"></span>
+</span>
+</div>
 <div id="collection-content"></div>
 </div>
 <div class="custom-select-wrapper">
@@ -1088,13 +1135,24 @@ colUpdated: 'Обновлено',
 colChangeType: 'Тип изменения'
 };
 const DUB_SERIES = ['Далёкий город', 'Розы и грехи', 'Клюквенный щербет'];
-const CSV_SOURCES = [
-CONFIG.csvUrl,
-'https://corsproxy.io/?url=' + encodeURIComponent(CONFIG.csvUrl),
-'https://api.allorigins.win/raw?url=' + encodeURIComponent(CONFIG.csvUrl),
-'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(CONFIG.csvUrl),
-'https://thingproxy.freeboard.io/fetch/' + CONFIG.csvUrl
+// 🔥 Живая синхронизация с таблицей: каждый запрос идёт с обходом кэша,
+// чтобы правки в Google Sheets подхватывались сразу, без действий пользователя
+function buildSources() {
+const target = CONFIG.csvUrl + (CONFIG.csvUrl.includes('?') ? '&' : '?') + '_=' + Date.now();
+return [
+target,
+'https://corsproxy.io/?url=' + encodeURIComponent(target),
+'https://api.allorigins.win/raw?url=' + encodeURIComponent(target),
+'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(target),
+'https://thingproxy.freeboard.io/fetch/' + target
 ];
+}
+const LIVE_POLL_MS = 30000;
+let isInitialLoad = true;
+let isFetching = false;
+let lastFetchAt = 0;
+let lastSignature = null;
+let liveTimer = null;
 let TRANSLATORS = null;
 let allEvents = [];
 let uniqueSeries = [];
@@ -1139,6 +1197,7 @@ const updatesList = document.getElementById('updates-list');
 const collectionBtn = document.getElementById('collection-btn');
 const collectionDropdown = document.getElementById('collection-dropdown');
 const collectionContent = document.getElementById('collection-content');
+const collectionUpdated = document.getElementById('collection-updated');
 const layoutMap = {
 'q': 'й', 'w': 'ц', 'e': 'у', 'r': 'к', 't': 'е', 'y': 'н', 'u': 'г', 'i': 'ш', 'o': 'щ', 'p': 'з', '[': 'х', ']': 'ъ',
 'a': 'ф', 's': 'ы', 'd': 'в', 'f': 'а', 'g': 'п', 'h': 'р', 'j': 'о', 'k': 'л', 'l': 'д', ';': 'ж', "'": 'э',
@@ -1229,6 +1288,23 @@ weekEnd.setDate(weekStart.getDate() + 6);
 weekEnd.setHours(23, 59, 59, 999);
 return { weekStart, weekEnd };
 }
+// 🔥 Месяц, в котором находится большая часть недели — чтобы «Прошлая неделя»
+// раскрывалась даже целиком в прошлом месяце
+function getWeekAnchorMonth(week) {
+const counts = {};
+for (let i = 0; i < 7; i++) {
+const d = new Date(week.weekStart);
+d.setDate(week.weekStart.getDate() + i);
+const key = `${d.getFullYear()}-${d.getMonth()}`;
+counts[key] = (counts[key] || 0) + 1;
+}
+let bestKey = null, bestCount = -1;
+Object.keys(counts).forEach(key => {
+if (counts[key] > bestCount) { bestCount = counts[key]; bestKey = key; }
+});
+const [y, m] = bestKey.split('-').map(Number);
+return { year: y, month: m };
+}
 function getVoiceWaitingList() {
 const result = [];
 allEvents.forEach(e => {
@@ -1306,28 +1382,62 @@ reject(err);
 });
 });
 }
-async function loadCSV() {
-for (let i = 0; i < CSV_SOURCES.length; i++) {
-const src = CSV_SOURCES[i];
+// 🔥 Отпечаток содержимого таблицы: перерисовываем дашборд только при реальных правках
+function signatureOf(text) {
+let h = 0;
+for (let i = 0; i < text.length; i++) {
+h = ((h << 5) - h + text.charCodeAt(i)) | 0;
+}
+return text.length + ':' + h;
+}
+function markSynced() {
+if (!collectionUpdated) return;
+const now = new Date();
+collectionUpdated.textContent = `обновлено ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+}
+async function loadCSV(silent = false) {
+if (isFetching) return;
+isFetching = true;
+try {
+const sources = buildSources();
+for (let i = 0; i < sources.length; i++) {
+const src = sources[i];
 const timeout = i === 0 ? 6000 : 15000;
 try {
 console.log(`🔄 Канал #${i + 1}: ${src.slice(0, 80)}...`);
 const text = await fetchWithTimeout(src, timeout);
 console.log(`✅ Канал #${i + 1} вернул ${text.length} байт`);
+lastFetchAt = Date.now();
+const sig = signatureOf(text);
+if (sig === lastSignature) {
+markSynced();
+return;
+}
+lastSignature = sig;
 const results = Papa.parse(text, { header: true, skipEmptyLines: true, dynamicTyping: false });
 handleData(results);
+markSynced();
 return;
 } catch (e) {
 console.warn(`❌ Канал #${i + 1} не сработал: ${e.message}`);
 }
 }
+if (silent) {
+console.warn('⚠️ Таблица временно недоступна — оставляем прежние данные');
+return;
+}
 throw new Error('Все каналы недоступны');
+} finally {
+isFetching = false;
+}
 }
 function handleData(results) {
 console.log('=== ЗАГРУЗКА CSV ===');
 console.log('Строк:', results.data.length, 'Заголовки:', results.meta.fields);
 if (results.data.length > 0) console.log('Первая строка:', results.data[0]);
 console.log('Сегодня (дд.мм.гггг):', getTodayFormatted());
+const keepMonth = monthFilterInput.value;
+const keepView = calendarViewFilter;
 let parsedCount = 0, failedCount = 0;
 allEvents = results.data
 .filter(row => row[CONFIG.colDate] && row[CONFIG.colSeries])
@@ -1350,10 +1460,29 @@ uniqueSeries = Array.from(seriesSet).sort();
 availableYears = Array.from(yearsSet).sort();
 console.log('Сериалы:', uniqueSeries, 'Годы:', availableYears);
 populateMonthFilter();
+// 🔥 При живом обновлении сохраняем выбранный период и режим просмотра
+if (!isInitialLoad) {
+monthFilterInput.value = keepMonth;
+monthDropdown.querySelectorAll('.custom-select-option').forEach(o => o.classList.remove('selected'));
+const opt = monthDropdown.querySelector(`[data-value="${keepMonth}"]`);
+if (opt) opt.classList.add('selected');
+if (keepMonth === 'all') {
+monthTriggerText.textContent = `${currentYear} год`;
+} else {
+const parts = keepMonth.split('-');
+if (parts.length === 2) monthTriggerText.textContent = `${monthNames[parseInt(parts[1])]} ${parts[0]}`;
+}
+calendarViewFilter = keepView;
+}
 renderUpdates();
 loadTranslatorsData();
+if (activeFilters.search) updateSearchInfo(activeFilters.search);
+updateFilterLists();
 renderView();
+if (isInitialLoad) {
+isInitialLoad = false;
 setTimeout(() => scrollToToday(), 300);
+}
 }
 function loadTranslatorsData() {
 if (allEvents.length === 0) {
@@ -1653,15 +1782,26 @@ document.getElementById('calendar-wrapper').innerHTML = `
 <div class="text-3xl mb-3">📡</div>
 <div class="font-bold text-lg mb-2">Не удалось загрузить расписание</div>
 <div class="text-sm text-red-200/70 mb-4">Домен Google Sheets недоступен с вашего устройства, и все резервные каналы (прокси) тоже не ответили.</div>
-<button id="retry-load" class="bg-red-500/20 hover:bg-red-500/30 border border-red-500/40 text-red-100 px-4 py-2 rounded-lg font-semibold transition-all">🔄 Повторить загрузку</button>
+<div class="text-sm text-red-200/60">Дашборд продолжит попытки подключения автоматически.</div>
 </div>`;
-const btn = document.getElementById('retry-load');
-if (btn) btn.addEventListener('click', () => {
-document.getElementById('calendar-wrapper').innerHTML = '<div class="loading-banner"><span class="spinner"></span>Повторная загрузка...</div>';
-loadCSV().catch(showLoadError);
-});
 }
 loadCSV().catch(showLoadError);
+// 🔥 Никаких кнопок: таблица опрашивается сама каждые 30 секунд,
+// плюс мгновенная проверка при возврате на вкладку и фокусе окна.
+// Перерисовка происходит только если содержимое таблицы изменилось.
+function startLiveSync() {
+if (liveTimer) clearInterval(liveTimer);
+liveTimer = setInterval(() => {
+if (document.visibilityState === 'visible') loadCSV(true);
+}, LIVE_POLL_MS);
+}
+startLiveSync();
+document.addEventListener('visibilitychange', () => {
+if (document.visibilityState === 'visible' && Date.now() - lastFetchAt > 3000) loadCSV(true);
+});
+window.addEventListener('focus', () => {
+if (Date.now() - lastFetchAt > 3000) loadCSV(true);
+});
 function switchMonthTo(value) {
 if (value === monthFilterInput.value) return;
 monthFilterInput.value = value;
@@ -1671,6 +1811,22 @@ monthTriggerText.textContent = option.textContent;
 monthDropdown.querySelectorAll('.custom-select-option').forEach(o => o.classList.remove('selected'));
 option.classList.add('selected');
 }
+}
+// 🔥 Переключение месяца стрелками в календаре
+function shiftMonthFrom(year, monthIndex, delta) {
+const d = new Date(year, monthIndex + delta, 1);
+const value = `${d.getFullYear()}-${d.getMonth()}`;
+monthFilterInput.value = value;
+monthTriggerText.textContent = `${monthNames[d.getMonth()]} ${d.getFullYear()}`;
+monthDropdown.querySelectorAll('.custom-select-option').forEach(o => o.classList.remove('selected'));
+const option = monthDropdown.querySelector(`[data-value="${value}"]`);
+if (option) option.classList.add('selected');
+savedMonthFilter = value;
+calendarViewFilter = 'month';
+collectionNavPending = false;
+document.querySelectorAll('.view-filter-btn').forEach(b => b.classList.remove('active'));
+document.querySelectorAll('.view-filter-btn.month').forEach(b => b.classList.add('active'));
+renderView();
 }
 function findMonthForFilter() {
 const filters = [];
@@ -2594,8 +2750,16 @@ return `<div class="collection-section">
 </div>
 </div>`;
 }
-// 🔥 Рендер Турецкой коллекции: сверху «🧳 Иви о Турции» (открыт), ниже «Переводчики» (скрыт)
+// 🔥 Рендер Турецкой коллекции: сверху «🧳 Иви о Турции» (открыт), ниже «Переводчики» (скрыт).
+// При живом обновлении сохраняем раскрытые списки и позицию прокрутки.
 function renderCollection() {
+const hadContent = collectionContent.children.length > 0;
+const keepState = {
+ivi: collectionContent.querySelector('#collection-ivi-group') ? collectionContent.querySelector('#collection-ivi-group').classList.contains('expanded') : true,
+tr: collectionContent.querySelector('#collection-translators-group') ? collectionContent.querySelector('#collection-translators-group').classList.contains('expanded') : false,
+translators: Array.from(collectionContent.querySelectorAll('.collection-translator.expanded')).map(el => el.dataset.translator),
+scrollTop: collectionDropdown.scrollTop
+};
 const hasReplacements = (t) => t && t.replacementsDone && t.replacementsDone.length > 0;
 const hasAnyData = TRANSLATORS && (
 (TRANSLATORS.sabina && (TRANSLATORS.sabina.series.length > 0 || hasReplacements(TRANSLATORS.sabina))) ||
@@ -2655,6 +2819,20 @@ html += `<div class="collection-top-group" id="collection-translators-group">
 html += translatorsHtml;
 html += `</div></div></div>`;
 collectionContent.innerHTML = html;
+// 🔥 Восстанавливаем раскрытое состояние после живого обновления
+if (hadContent) {
+const iviG = collectionContent.querySelector('#collection-ivi-group');
+const trG = collectionContent.querySelector('#collection-translators-group');
+if (iviG) iviG.classList.toggle('expanded', keepState.ivi);
+if (trG) trG.classList.toggle('expanded', keepState.tr);
+keepState.translators.forEach(name => {
+if (!name) return;
+const safe = (window.CSS && CSS.escape) ? CSS.escape(name) : name;
+const el = collectionContent.querySelector(`[data-translator="${safe}"]`);
+if (el) el.classList.add('expanded');
+});
+collectionDropdown.scrollTop = keepState.scrollTop;
+}
 // 🔥 Верхние списки: раскрытие одного сворачивает другой
 collectionContent.querySelectorAll('.collection-top-header').forEach(header => {
 header.addEventListener('click', (e) => {
@@ -2943,6 +3121,23 @@ setTimeout(() => { todayCell.style.boxShadow = ''; }, 2000);
 function renderView() {
 const wrapper = document.getElementById('calendar-wrapper');
 wrapper.innerHTML = '';
+// 🔥 Недельные режимы всегда показывают свою неделю целиком,
+// даже если она целиком в прошлом месяце (месяц подменяется автоматически)
+if (calendarViewFilter === 'week' || calendarViewFilter === 'last-week') {
+const wk = getWeekRange(calendarViewFilter === 'week' ? 0 : -1);
+const anchor = getWeekAnchorMonth(wk);
+const value = `${anchor.year}-${anchor.month}`;
+if (monthFilterInput.value !== value) {
+monthFilterInput.value = value;
+monthTriggerText.textContent = `${monthNames[anchor.month]} ${anchor.year}`;
+monthDropdown.querySelectorAll('.custom-select-option').forEach(o => o.classList.remove('selected'));
+const opt = monthDropdown.querySelector(`[data-value="${value}"]`);
+if (opt) opt.classList.add('selected');
+}
+currentRenderContext = { mode: 'month', year: anchor.year, month: anchor.month };
+wrapper.appendChild(createMonthBlock(anchor.year, anchor.month));
+return;
+}
 const filter = parseFilterValue(monthFilterInput.value);
 if (filter.mode === 'all') {
 currentRenderContext = { mode: 'year', year: null, month: null };
@@ -2971,6 +3166,24 @@ wrapper.appendChild(createMonthBlock(filter.year, filter.month));
 function createMonthBlock(year, monthIndex) {
 const wrapper = document.createElement('div');
 wrapper.className = 'mb-8 last:mb-0';
+// 🔥 Стрелки переключения месяца — над названием месяца
+const monthNav = document.createElement('div');
+monthNav.className = 'month-nav';
+const prevBtn = document.createElement('button');
+prevBtn.className = 'month-nav-btn';
+prevBtn.title = 'Предыдущий месяц';
+prevBtn.setAttribute('aria-label', 'Предыдущий месяц');
+prevBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>';
+prevBtn.addEventListener('click', (e) => { e.stopPropagation(); shiftMonthFrom(year, monthIndex, -1); });
+const nextBtn = document.createElement('button');
+nextBtn.className = 'month-nav-btn';
+nextBtn.title = 'Следующий месяц';
+nextBtn.setAttribute('aria-label', 'Следующий месяц');
+nextBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>';
+nextBtn.addEventListener('click', (e) => { e.stopPropagation(); shiftMonthFrom(year, monthIndex, 1); });
+monthNav.appendChild(prevBtn);
+monthNav.appendChild(nextBtn);
+wrapper.appendChild(monthNav);
 const titleRow = document.createElement('div');
 titleRow.style.cssText = 'display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 1rem;';
 const title = document.createElement('div');
@@ -2993,10 +3206,6 @@ if (calendarViewFilter === f.key) {
 calendarViewFilter = 'month';
 } else {
 calendarViewFilter = f.key;
-if (f.key !== 'month' && monthFilterInput.value === 'all') {
-const targetMonth = f.key === 'last-week' ? getWeekRange(-1).weekStart : getWeekRange(0).weekStart;
-switchMonthTo(`${targetMonth.getFullYear()}-${targetMonth.getMonth()}`);
-}
 }
 document.querySelectorAll('.view-filter-btn').forEach(b => b.classList.remove('active'));
 document.querySelectorAll(`.view-filter-btn.${f.cls}`).forEach(b => b.classList.add('active'));
@@ -3105,7 +3314,8 @@ allCells.push({ type: 'next-month', day, dayIndex, dateObj, dayEvents, row, col,
 }
 const isMobileView = window.innerWidth < 768;
 let minRow = 1;
-if ((activeFilters.airing || activeFilters.voice || activeFilters.dub) && !isMobileView) {
+// 🔥 Поднятие строк не применяем в недельных режимах, чтобы неделя не скрывалась
+if ((activeFilters.airing || activeFilters.voice || activeFilters.dub) && !isMobileView && calendarViewFilter === 'month') {
 for (const cell of allCells) {
 if (!cell.isPastDay || cell.dayEvents.length > 0) { minRow = cell.row; break; }
 }
@@ -3122,8 +3332,10 @@ rangeEnd = currentWeek.weekEnd;
 rangeStart = lastWeek.weekStart;
 rangeEnd = lastWeek.weekEnd;
 }
+// 🔥 В недельных режимах показываем ровно 7 дней недели (включая дни соседнего месяца)
 const filteredCells = visibleCells.filter(cell => {
 if (!rangeStart) return true;
+if (rangeEnd) return cell.dateObj >= rangeStart && cell.dateObj <= rangeEnd;
 return cell.dateObj >= rangeStart;
 });
 const finalCells = filteredCells.map((cell, index) => ({
